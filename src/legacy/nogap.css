@@ -1,0 +1,4 @@
+.nogap #bar>*+*,.nogap #tools>*+*,.nogap .seg>*+*{margin-left:2px}.nogap #bExport{margin-left:6px}.nogap #bExport>*+*{margin-left:5px}
+.nogap .row>*+*,.nogap .f>*+*{margin-left:10px}.nogap #strip>*+*,.nogap #chip div>*+*,.nogap #panel>header>*+*{margin-left:6px}
+.nogap #models li>*+*{margin-left:8px}.nogap #models .open>*+*,.nogap #pad output>*+*{margin-left:12px}
+.nogap .wrap{margin-bottom:-8px}.nogap .wrap>*,.nogap .sws>*,.nogap .ops>*{margin:0 8px 8px 0}
