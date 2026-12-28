@@ -6,7 +6,7 @@
 <title>ポケットCAD</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap">
 <link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png"><meta name="apple-mobile-web-app-title" content="ポケットCAD"><meta name="apple-mobile-web-app-status-bar-style" content="black">
-<style>:root{--ground:#ffffff;--ink:#111317;--mute:#6a6d75;--line:#d9dadd;--grid:#ececec;--grid2:#cfcfcf;--panel:#ffffff;--soft:#f0f0ef;--acc:#1a4dff;--onacc:#ffffff;--part:#f25c1f;--warn:#c41e3a;--edge:#111317;--bar:#111317;--onbar:#f4f4f2}@media (prefers-color-scheme:dark){:root{color-scheme:dark;--ground:#1a1b1e;--ink:#f1f1ef;--mute:#9a9da6;--line:#3a3c42;--grid:#26272b;--grid2:#3b3d43;--panel:#25272b;--soft:#33353b;--acc:#7f9dff;--onacc:#0c1330;--part:#f25c1f;--warn:#ff7d8c;--edge:#060708;--bar:#08090a;--onbar:#f4f4f2}}*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}html,body{height:100%;overscroll-behavior:none}body{margin:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:var(--ground);color:var(--ink);font:16px/1.45 "BIZ UDPGothic","Hiragino Sans","Noto Sans JP",sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}button{font:inherit;color:inherit;background:none;border:0;border-radius:8px;min-height:44px;padding:0 12px;cursor:pointer;touch-action:manipulation;white-space:nowrap}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}button:disabled{opacity:.32;cursor:default}svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}#bar{display:flex;align-items:center;gap:2px;background:var(--bar);color:var(--onbar);padding:4px 6px}.ib{width:44px;padding:0;display:grid;place-items:center;flex:none}#bName{flex:1;display:grid;text-align:left;align-content:center;padding:0 8px;line-height:1.25;justify-items:start}#bName b{font-size:16px;max-width:100%;overflow:hidden;text-overflow:ellipsis}#bName small{font-size:13px;opacity:.72;max-width:100%;overflow:hidden;text-overflow:ellipsis}#bExport{display:flex;align-items:center;gap:5px;background:var(--part);color:#190802;font-weight:700;padding:0 12px 0 9px;margin-left:4px;flex:none}#stage{position:relative;overflow:hidden;background:var(--ground)}canvas{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;display:block}#ov{touch-action:none;cursor:crosshair}#boot{position:absolute;top:auto;right:0;bottom:45%;left:0;text-align:center;margin:0;pointer-events:none}#tools{display:flex;gap:2px;background:var(--bar);color:var(--onbar);padding:5px 6px calc(5px + env(safe-area-inset-bottom,0px));overflow-x:auto;scrollbar-width:none;min-height:68px;align-items:stretch}#tools::-webkit-scrollbar{display:none}#tools button{flex:1 0 auto;min-width:64px;max-width:112px;min-height:56px;padding:4px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13px}#tools button[aria-pressed=true]{background:var(--onbar);color:#111317}#tools .txt{font-size:15px;max-width:none}#tools .go{background:var(--part);color:#190802;font-weight:700;font-size:15px;max-width:none}#tools .go{position:-webkit-sticky;position:sticky;right:0;flex:none;box-shadow:-10px 0 12px var(--bar)}#tree{position:absolute;top:0;right:auto;bottom:0;left:0;width:min(300px,84vw);background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;transform:translateX(-102%);visibility:hidden;transition:transform .2s,visibility .2s;z-index:4;padding-bottom:16px}#tree.on{transform:none;visibility:visible}#tree header{display:flex;align-items:center;justify-content:space-between;padding:10px 6px 6px 16px}#tree h2{font-size:16px;margin:0}#tree .row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:6px 14px;border-radius:0}#tree .row span{flex:1;overflow:hidden;text-overflow:ellipsis}#tree .row em{font-style:normal;font-size:13px;color:var(--mute)}#tree .row.sel{background:var(--soft)}#tree .row.off span{text-decoration:line-through;color:var(--mute)}#tree .err{color:var(--warn);font-size:13px;margin:0;padding:0 14px 8px 48px}#tree .err.w{color:var(--mute)}#tree .ops{display:flex;flex-wrap:wrap;gap:6px;padding:6px 14px 12px;background:var(--soft)}#tree .none{padding:4px 16px;color:var(--mute);font-size:15px}.b{border:1px solid var(--line);background:var(--panel);font-size:15px;min-height:44px}.b.bad{color:var(--warn)}.b.pri{background:var(--acc);border-color:var(--acc);color:var(--onacc);font-weight:700}#hint{position:absolute;top:10px;left:10px;right:104px;width:fit-content;max-width:420px;background:var(--ink);color:var(--ground);border-radius:8px;padding:9px 13px;font-size:15px;pointer-events:none}#dock{position:absolute;left:0;right:0;bottom:10px;display:grid;gap:8px;justify-items:center;padding:0 10px;pointer-events:none}#dock>*{pointer-events:auto;max-width:100%}#chip,#strip{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 4px 18px #0002;padding:8px}#chip p{margin:0 4px 6px;font-size:15px}#chip p b{font-size:18px}#chip div,#strip{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}#strip{align-items:end}#strip button,#chip button{flex:none}.mini{display:grid;gap:2px;font-size:13px;color:var(--mute);flex:none}.mini button{border:1px solid var(--line);color:var(--ink);font-size:16px;font-weight:700;min-width:74px;background:var(--soft)}#panel{position:absolute;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);border-radius:14px 14px 0 0;box-shadow:0 -6px 24px #0002;max-height:52%;display:flex;flex-direction:column;z-index:3}#panel>header{display:flex;align-items:center;gap:6px;padding:8px 8px 6px 16px}#panel h2{font-size:17px;margin:0;flex:1}#panel .in{overflow-y:auto;padding:2px 16px 16px;display:grid;gap:12px}#panel .msg{margin:0;padding:0 16px 8px;font-size:15px;color:var(--warn)}.f{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}.f>span{font-size:15px}.num{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--soft);flex:none}.num button{border-radius:0;width:44px;padding:0;font-size:20px}.num .v{width:104px;font-weight:700;font-size:17px;background:var(--panel);border-left:1px solid var(--line);border-right:1px solid var(--line)}.num .v small{font-weight:400;font-size:13px;color:var(--mute);margin-left:3px}.seg{display:flex;background:var(--soft);border-radius:9px;padding:3px;gap:2px;flex:1}.seg button{flex:1;padding:0 6px;font-size:15px;border-radius:7px;min-height:40px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--ground);font-weight:700}.sw{width:60px;height:34px;min-height:34px;border-radius:17px;background:var(--line);padding:0;position:relative;flex:none}.sw::after{content:"";position:absolute;width:28px;height:28px;border-radius:50%;background:#fff;top:3px;left:3px;transition:left .15s;box-shadow:0 1px 3px #0005}.sw[aria-checked=true]{background:var(--acc)}.sw[aria-checked=true]::after{left:29px}.wrap{display:flex;flex-wrap:wrap;gap:8px}.note{margin:0;font-size:15px;color:var(--mute)}select,input[type=text]{font:inherit;font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);padding:0 10px;max-width:100%;-webkit-user-select:text;user-select:text}input[type=range]{width:100%;height:44px;accent-color:var(--acc)}input[type=color]{width:56px;height:44px;padding:2px;border:1px solid var(--line);border-radius:8px;background:none}#shade{position:fixed;top:0;right:0;bottom:0;left:0;background:#0006;z-index:8}#sheet{position:fixed;z-index:9;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,calc(100vw - 24px));max-height:calc(100% - 32px);overflow-y:auto;background:var(--panel);border-radius:16px;padding:8px 18px 20px}#shade.low{background:none}#sheet.low{top:auto;bottom:0;transform:translateX(-50%);width:100vw;height:48%;max-height:none;border-radius:16px 16px 0 0;box-shadow:0 -6px 24px #0003}#sheet>header{display:flex;align-items:center;justify-content:space-between;margin-right:-10px}#sheet h2{font-size:20px;margin:8px 0}#sheet h3{font-size:16px;margin:18px 0 8px}#sheet .col{display:grid;gap:12px}#sheet .big{font-size:17px;min-height:52px}#models{display:grid;gap:2px;margin:0;padding:0;list-style:none}#models li{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:6px 0;flex-wrap:wrap}#models .open{flex:1;display:flex;gap:12px;align-items:center;text-align:left;min-height:60px;padding:0 4px}#models img,#models i{width:56px;height:56px;border-radius:8px;background:#fff;border:1px solid var(--line);flex:none;object-fit:cover}#models .open span{display:grid;line-height:1.35}#models .open b{overflow:hidden;text-overflow:ellipsis}#models small{font-size:13px;color:var(--mute)}dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0}dt{color:var(--mute);font-size:15px}dd{margin:0;text-align:right;font-weight:700}.sws{display:flex;gap:8px;flex-wrap:wrap}.sws button{width:44px;padding:0;border:3px solid var(--panel);box-shadow:0 0 0 1px var(--line)}.sws button[aria-pressed=true]{box-shadow:0 0 0 3px var(--acc)}#pad{position:fixed;z-index:12;left:50%;bottom:0;transform:translateX(-50%);width:min(400px,100vw);background:var(--bar);color:var(--onbar);border-radius:16px 16px 0 0;padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 40px #0006}#pad output{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:2px 6px 10px}#pad output b{font-size:30px;line-height:1.2;overflow-wrap:anywhere;text-align:right}#pad output b.old{background:#ffffff2e;border-radius:4px;padding:0 4px}#pad .k{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#pad .k button{background:#ffffff1c;font-size:21px;min-height:52px}#pad .k .op{background:#ffffff0f}#pad .k .ok{background:var(--part);color:#190802;font-weight:700;font-size:18px}#toast{position:fixed;z-index:20;left:50%;top:70px;transform:translateX(-50%);background:var(--ink);color:var(--ground);padding:11px 18px;border-radius:9px;max-width:calc(100vw - 32px);font-size:15px;box-shadow:0 4px 20px #0004}@media (min-width:760px){#panel{left:auto;right:12px;bottom:12px;top:auto;width:340px;max-height:calc(100% - 130px);border:1px solid var(--line);border-radius:14px}#pad{bottom:84px;border-radius:16px;left:auto;right:12px;transform:none;width:340px}#sheet.low{left:auto;right:12px;bottom:80px;transform:none;width:340px;height:auto;max-height:calc(100% - 210px);border-radius:14px;border:1px solid var(--line)}#tools{justify-content:center}#tools button{min-width:78px}}@media (min-width:1000px){#tree{width:264px;transform:none;visibility:visible}#tree .x{display:none}#bTree{display:none}#dock,#hint{left:264px}#hint{margin-left:10px}#bName{padding-left:14px}}@media (prefers-reduced-motion:reduce){*{transition:none!important}}@media (max-width:350px){.ib{width:38px}#bExport{padding:0 10px}#bExport span{display:none}}.nogap #bar>*+*,.nogap #tools>*+*,.nogap .seg>*+*{margin-left:2px}.nogap #bExport{margin-left:6px}.nogap #bExport>*+*{margin-left:5px}.nogap .row>*+*,.nogap .f>*+*{margin-left:10px}.nogap #strip>*+*,.nogap #chip div>*+*,.nogap #panel>header>*+*{margin-left:6px}.nogap #models li>*+*{margin-left:8px}.nogap #models .open>*+*,.nogap #pad output>*+*{margin-left:12px}.nogap .wrap{margin-bottom:-8px}.nogap .wrap>*,.nogap .sws>*,.nogap .ops>*{margin:0 8px 8px 0}.nogap #tools button>*+*{margin-top:3px}
+<style>:root{--ground:#ffffff;--ink:#111317;--mute:#6a6d75;--line:#d9dadd;--grid:#ececec;--grid2:#cfcfcf;--panel:#ffffff;--soft:#f0f0ef;--acc:#1a4dff;--onacc:#ffffff;--part:#f25c1f;--warn:#c41e3a;--edge:#111317;--bar:#111317;--onbar:#f4f4f2}@media (prefers-color-scheme:dark){:root{color-scheme:dark;--ground:#1a1b1e;--ink:#f1f1ef;--mute:#9a9da6;--line:#3a3c42;--grid:#26272b;--grid2:#3b3d43;--panel:#25272b;--soft:#33353b;--acc:#7f9dff;--onacc:#0c1330;--part:#f25c1f;--warn:#ff7d8c;--edge:#060708;--bar:#08090a;--onbar:#f4f4f2}}*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}html,body{height:100%;overscroll-behavior:none}body{margin:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:var(--ground);color:var(--ink);font:16px/1.45 "BIZ UDPGothic","Hiragino Sans","Noto Sans JP",sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}button{font:inherit;color:inherit;background:none;border:0;border-radius:8px;min-height:44px;padding:0 12px;cursor:pointer;touch-action:manipulation;white-space:nowrap}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}button:disabled{opacity:.32;cursor:default}svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}#bar{display:flex;align-items:center;gap:2px;background:var(--bar);color:var(--onbar);padding:4px 6px}.ib{width:44px;padding:0;display:grid;place-items:center;flex:none}#bName{flex:1;display:grid;text-align:left;align-content:center;padding:0 8px;line-height:1.25;justify-items:start}#bName b{font-size:16px;max-width:100%;overflow:hidden;text-overflow:ellipsis}#bName small{font-size:13px;opacity:.72;max-width:100%;overflow:hidden;text-overflow:ellipsis}#bExport{display:flex;align-items:center;gap:5px;background:var(--part);color:#190802;font-weight:700;padding:0 12px 0 9px;margin-left:4px;flex:none}#stage{position:relative;overflow:hidden;background:var(--ground)}canvas{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;display:block}#ov{touch-action:none;cursor:crosshair}#boot{position:absolute;top:auto;right:0;bottom:45%;left:0;text-align:center;margin:0;pointer-events:none}#tools{display:flex;gap:2px;background:var(--bar);color:var(--onbar);padding:5px 6px calc(5px + env(safe-area-inset-bottom,0px));overflow-x:auto;scrollbar-width:none;min-height:68px;align-items:stretch}#tools::-webkit-scrollbar{display:none}#tools button{flex:1 0 auto;min-width:64px;max-width:112px;min-height:56px;padding:4px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13px}#tools button[aria-pressed=true]{background:var(--onbar);color:#111317}#tools .txt{font-size:15px;max-width:none}#tools .go{background:var(--part);color:#190802;font-weight:700;font-size:15px;max-width:none}#tools .go{position:-webkit-sticky;position:sticky;right:0;flex:none;box-shadow:-10px 0 12px var(--bar)}#tree{position:absolute;top:0;right:auto;bottom:0;left:0;width:min(300px,84vw);background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;transform:translateX(-102%);visibility:hidden;transition:transform .2s,visibility .2s;z-index:4;padding-bottom:16px}#tree.on{transform:none;visibility:visible}#tree header{display:flex;align-items:center;justify-content:space-between;padding:10px 6px 6px 16px}#tree h2{font-size:16px;margin:0}#tree .row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:6px 14px;border-radius:0}#tree .row span{flex:1;overflow:hidden;text-overflow:ellipsis}#tree .row em{font-style:normal;font-size:13px;color:var(--mute)}#tree .row.sel{background:var(--soft)}#tree .row.off span{text-decoration:line-through;color:var(--mute)}#tree .err{color:var(--warn);font-size:13px;margin:0;padding:0 14px 8px 48px}#tree .err.w{color:var(--mute)}#tree .ops{display:flex;flex-wrap:wrap;gap:6px;padding:6px 14px 12px;background:var(--soft)}#tree .none{padding:4px 16px;color:var(--mute);font-size:15px}.b{border:1px solid var(--line);background:var(--panel);font-size:15px;min-height:44px}.b.bad{color:var(--warn)}.b.pri{background:var(--acc);border-color:var(--acc);color:var(--onacc);font-weight:700}#hint{position:absolute;top:10px;left:10px;right:104px;width:fit-content;max-width:420px;background:var(--ink);color:var(--ground);border-radius:8px;padding:9px 13px;font-size:15px;pointer-events:none}#dock{position:absolute;left:0;right:0;bottom:10px;display:grid;gap:8px;justify-items:center;padding:0 10px;pointer-events:none}#dock>*{pointer-events:auto;max-width:100%}#chip,#strip{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 4px 18px #0002;padding:8px}#chip p{margin:0 4px 6px;font-size:15px}#chip p b{font-size:18px}#chip div,#strip{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}#strip{align-items:end}#strip button,#chip button{flex:none}.mini{display:grid;gap:2px;font-size:13px;color:var(--mute);flex:none}.mini button{border:1px solid var(--line);color:var(--ink);font-size:16px;font-weight:700;min-width:74px;background:var(--soft)}#panel{position:absolute;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);border-radius:14px 14px 0 0;box-shadow:0 -6px 24px #0002;max-height:52%;display:flex;flex-direction:column;z-index:3}#panel>header{display:flex;align-items:center;gap:6px;padding:8px 8px 6px 16px}#panel h2{font-size:17px;margin:0;flex:1}#panel .in{overflow-y:auto;padding:2px 16px 16px;display:grid;gap:12px}#panel .msg{margin:0;padding:0 16px 8px;font-size:15px;color:var(--warn)}.f{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}.f>span{font-size:15px}.num{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--soft);flex:none}.num button{border-radius:0;width:44px;padding:0;font-size:20px}.num .v{width:104px;font-weight:700;font-size:17px;background:var(--panel);border-left:1px solid var(--line);border-right:1px solid var(--line)}.num .v small{font-weight:400;font-size:13px;color:var(--mute);margin-left:3px}.seg{display:flex;background:var(--soft);border-radius:9px;padding:3px;gap:2px;flex:1}.seg button{flex:1;padding:0 6px;font-size:15px;border-radius:7px;min-height:40px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--ground);font-weight:700}.sw{width:60px;height:34px;min-height:34px;border-radius:17px;background:var(--line);padding:0;position:relative;flex:none}.sw::after{content:"";position:absolute;width:28px;height:28px;border-radius:50%;background:#fff;top:3px;left:3px;transition:left .15s;box-shadow:0 1px 3px #0005}.sw[aria-checked=true]{background:var(--acc)}.sw[aria-checked=true]::after{left:29px}.wrap{display:flex;flex-wrap:wrap;gap:8px}.note{margin:0;font-size:15px;color:var(--mute)}select,input[type=text]{font:inherit;font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);padding:0 10px;max-width:100%;-webkit-user-select:text;user-select:text}input[type=range]{width:100%;height:44px;accent-color:var(--acc)}input[type=color]{width:56px;height:44px;padding:2px;border:1px solid var(--line);border-radius:8px;background:none}#shade{position:fixed;top:0;right:0;bottom:0;left:0;background:#0006;z-index:8}#sheet{position:fixed;z-index:9;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,calc(100vw - 24px));max-height:calc(100% - 32px);overflow-y:auto;background:var(--panel);border-radius:16px;padding:8px 18px 20px}#shade.low{background:none}#sheet.low{top:auto;bottom:0;transform:translateX(-50%);width:100vw;height:48%;max-height:none;border-radius:16px 16px 0 0;box-shadow:0 -6px 24px #0003}#sheet>header{display:flex;align-items:center;justify-content:space-between;margin-right:-10px}#sheet h2{font-size:20px;margin:8px 0}#sheet h3{font-size:16px;margin:18px 0 8px}#sheet .col{display:grid;gap:12px}#sheet .big{font-size:17px;min-height:52px}#models{display:grid;gap:2px;margin:0;padding:0;list-style:none}#models li{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:6px 0;flex-wrap:wrap}#models .open{flex:1;display:flex;gap:12px;align-items:center;text-align:left;min-height:60px;padding:0 4px}#models img,#models i{width:56px;height:56px;border-radius:8px;background:#fff;border:1px solid var(--line);flex:none;object-fit:cover}#models .open span{display:grid;line-height:1.35}#models .open b{overflow:hidden;text-overflow:ellipsis}#models small{font-size:13px;color:var(--mute)}dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0}dt{color:var(--mute);font-size:15px}dd{margin:0;text-align:right;font-weight:700}.sws{display:flex;gap:8px;flex-wrap:wrap}.sws button{width:44px;padding:0;border:3px solid var(--panel);box-shadow:0 0 0 1px var(--line)}.sws button[aria-pressed=true]{box-shadow:0 0 0 3px var(--acc)}#pad{position:fixed;z-index:12;left:50%;bottom:0;transform:translateX(-50%);width:min(400px,100vw);background:var(--bar);color:var(--onbar);border-radius:16px 16px 0 0;padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 40px #0006}#pad output{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:2px 6px 10px}#pad output b{font-size:30px;line-height:1.2;overflow-wrap:anywhere;text-align:right}#pad output b.old{background:#ffffff2e;border-radius:4px;padding:0 4px}#pad .k{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#pad .k button{background:#ffffff1c;font-size:21px;min-height:52px}#pad .k .op{background:#ffffff0f}#pad .k .ok{background:var(--part);color:#190802;font-weight:700;font-size:18px}#toast{position:fixed;z-index:20;left:50%;top:70px;transform:translateX(-50%);background:var(--ink);color:var(--ground);padding:11px 18px;border-radius:9px;max-width:calc(100vw - 32px);font-size:15px;box-shadow:0 4px 20px #0004}@media (min-width:760px){#panel{left:auto;right:12px;bottom:12px;top:auto;width:340px;max-height:calc(100% - 130px);border:1px solid var(--line);border-radius:14px}#pad{bottom:84px;border-radius:16px;left:auto;right:12px;transform:none;width:340px}#sheet.low{left:auto;right:12px;bottom:80px;transform:none;width:340px;height:auto;max-height:calc(100% - 210px);border-radius:14px;border:1px solid var(--line)}#tools{justify-content:center}#tools button{min-width:78px}}@media (min-width:1000px){#tree{width:264px;transform:none;visibility:visible}#tree .x{display:none}#bTree{display:none}#dock,#hint{left:264px}#hint{margin-left:10px}#bName{padding-left:14px}}@media (prefers-reduced-motion:reduce){*{transition:none!important}}@media (max-width:350px){.ib{width:38px}#bExport{padding:0 10px}#bExport span{display:none}}#panel>header{flex:none}.nogap #bar>*+*,.nogap #tools>*+*,.nogap .seg>*+*{margin-left:2px}.nogap #bExport{margin-left:6px}.nogap #bExport>*+*{margin-left:5px}.nogap .row>*+*,.nogap .f>*+*{margin-left:10px}.nogap #strip>*+*,.nogap #chip div>*+*,.nogap #panel>header>*+*{margin-left:6px}.nogap #models li>*+*{margin-left:8px}.nogap #models .open>*+*,.nogap #pad output>*+*{margin-left:12px}.nogap .wrap{margin-bottom:-8px}.nogap .wrap>*,.nogap .sws>*,.nogap .ops>*{margin:0 8px 8px 0}.nogap #tools button>*+*{margin-top:3px}
 </style>
 <script>(function() {
   if (!window.globalThis) window.globalThis = window;
@@ -262,7 +262,81 @@
       return [s[0] + e.x, s[1] + e.y];
     });
   }
+  const inva = (a) => Math.tan(a) - a;
+  function gearDims(e) {
+    const m = e.m, z = e.z, al = e.pa * DEG, r = m * z / 2, rb = r * Math.cos(al), psi = (Math.PI / 2 + 2 * e.xs * Math.tan(al)) / z - e.bl / (4 * r);
+    const th = (R) => psi + inva(al) - inva(Math.acos(Math.min(1, rb / R)));
+    let ra = r + m * (1 + e.xs);
+    if (ra * th(ra) < 0.06 * m) {
+      let lo = Math.max(rb, r - m), hi = ra;
+      for (let i = 0; i < 50; i++) {
+        const c = (lo + hi) / 2;
+        c * th(c) < 0.06 * m ? hi = c : lo = c;
+      }
+      ra = lo;
+    }
+    return { r, rb, ra, rf: r - m * (1.25 - e.xs), th, al, psi };
+  }
+  function gearHalf(e, segs) {
+    const { r, rb, ra, th, al, psi } = gearDims(e), m = e.m, half = Math.PI / e.z, hf = m * (1.25 - e.xs), w = r * (half - psi), n = Math.max(5, Math.round(segs / 10));
+    const rho = Math.max(1e-3 * m, Math.min(0.38 * m, 0.98 * (w - hf * Math.tan(al)) / (1 / Math.cos(al) - Math.tan(al)))), hc = hf - rho, xc = Math.max(0, w - hc * Math.tan(al) - rho / Math.cos(al));
+    const tro = (u) => {
+      const l = Math.hypot(u, hc) || 1e-9, x = u + rho * u / l, y = r - hc - rho * hc / l;
+      return [Math.hypot(x, y), Math.atan2(x, y) - (u - xc) / r];
+    };
+    let end = Math.max(0, hc / Math.tan(al)), cut = hc / Math.sin(al) + rho > r * Math.sin(al);
+    if (cut) {
+      let lo = 0, hi = end;
+      for (let i = 0; i < 60; i++) {
+        const c = (lo + hi) / 2, q = tro(c);
+        q[0] < rb || q[1] > half - th(q[0]) ? lo = c : hi = c;
+      }
+      end = hi;
+    }
+    const lim = (q) => [q[0], Math.max(0, Math.min(half * 0.97, q[1]))], root = [], fl = [];
+    for (let i = 0; i <= n; i++) root.push(lim(tro(end * Math.pow(i / n, 1.5))));
+    const Rs = Math.min(ra * 0.999, Math.max(rb, root[n][0])), t0 = Math.sqrt(Math.max(0, Rs * Rs / rb / rb - 1)), t1 = Math.sqrt(ra * ra / rb / rb - 1);
+    for (let i = 0; i <= n; i++) {
+      const t = t0 + (t1 - t0) * i / n, R = rb * Math.sqrt(1 + t * t);
+      fl.push(lim([R, half - th(R)]));
+    }
+    fl[0] = root[n];
+    return { root, fl, half };
+  }
+  const gears = /* @__PURE__ */ new Map();
+  function gearParts(e, segs) {
+    const key = JSON.stringify([e.x, e.y, e.a, e.m, e.z, e.pa, e.xs, e.bl, e.bore, segs]);
+    if (gears.has(key)) return gears.get(key);
+    const { root, fl, half } = gearHalf(e, segs), parts = [], P = (R, a) => {
+      const t = a + (e.a || 0) * DEG;
+      return [e.x + R * Math.cos(t), e.y + R * Math.sin(t)];
+    };
+    for (let i = 0; i < e.z; i++) {
+      const c = 2 * half * i - half, run = (l, s) => l.map((q) => P(q[0], c + s * q[1])), rr = run(root, -1).reverse().concat(run(root, 1)), ra = fl[fl.length - 1];
+      const tip = [];
+      for (let k = 0; k <= 2; k++) tip.push(P(ra[0], c + ra[1] + (2 * half - 2 * ra[1]) * k / 2));
+      parts.push({ id: "r" + i, pts: rr }, { id: "a" + i, pts: run(fl, 1) }, { id: "t" + i, pts: tip }, { id: "b" + i, pts: fl.slice().reverse().map((q) => P(q[0], c + 2 * half - q[1])) });
+    }
+    if (e.bore > 0) {
+      const pts = [];
+      for (let i = 0; i <= segs; i++) pts.push(P(e.bore / 2, 2 * Math.PI * (i % segs) / segs));
+      parts.push({ id: "bore", pts, loop: 1 });
+    }
+    if (gears.size > 40) gears.clear();
+    gears.set(key, parts);
+    return parts;
+  }
+  function gearDist(a, b) {
+    const al = a.pa * DEG, s = a.z + b.z, v = inva(al) + 2 * (a.xs + b.xs) * Math.tan(al) / s;
+    let lo = 0, hi = 1.4;
+    for (let i = 0; i < 60; i++) {
+      const c = (lo + hi) / 2;
+      inva(c) < v ? lo = c : hi = c;
+    }
+    return a.m * s / 2 * Math.cos(al) / Math.cos(lo);
+  }
   function tess(e, segs = 72) {
+    if (e.t === "gear") return { closed: true, parts: gearParts(e, segs) };
     if (e.t === "circ") {
       const pts = [];
       for (let i = 0; i < segs; i++) {
@@ -281,7 +355,10 @@
     let open = [];
     for (const e of sk.ents) {
       const t = tess(e, segs), pts = [];
-      for (const p of t.parts) {
+      for (const p of t.parts) if (p.loop) {
+        parts.push({ id: e.id + "." + p.id, pts: p.pts });
+        loops.push(p.pts.slice());
+      } else {
         parts.push({ id: e.id + "." + p.id, pts: p.pts });
         for (const q of p.pts) {
           const l = pts[pts.length - 1];
@@ -322,6 +399,7 @@
     const pr = profile(sk, segs);
     if (!pr.loops.length) throw Error(sk.ents.length ? "\u8F2A\u90ED\u304C\u9589\u3058\u3066\u3044\u307E\u305B\u3093" : "\u30B9\u30B1\u30C3\u30C1\u304C\u7A7A\u3067\u3059");
     const f = map || ((q) => q);
+    for (const e of sk.ents) if (e.t === "gear" && e.bore / 2 >= gearDims(e).rf - 0.1) throw Error("\u6B6F\u8ECA\u306E\u8EF8\u7A74\u304C\u5927\u304D\u3059\u304E\u307E\u3059\u3002\u6B6F\u306E\u6839\u5143\u3088\u308A\u5C0F\u3055\u304F\u3057\u3066\u304F\u3060\u3055\u3044");
     const cs = track(new M.CrossSection(pr.loops.map((l) => l.map(f)), "EvenOdd"));
     if (cs.isEmpty() || cs.area() < 1e-9) throw Error("\u8F2A\u90ED\u306E\u9762\u7A4D\u304C\u3042\u308A\u307E\u305B\u3093");
     return { cs, parts: pr.parts.map((p) => ({ id: p.id, pts: p.pts.map(f) })) };
@@ -331,16 +409,20 @@
     const nl = Math.hypot(nx, ny) || 1;
     nx /= nl;
     ny /= nl;
-    for (const p of parts) for (let i = 1; i < p.pts.length; i++) {
-      const a = p.pts[i - 1], b = p.pts[i], ex = b[0] - a[0], ey = b[1] - a[1], l = Math.hypot(ex, ey);
-      if (l < 1e-9) continue;
-      const t = Math.max(0, Math.min(1, ((x - a[0]) * ex + (y - a[1]) * ey) / l / l));
-      const d = Math.hypot(a[0] + ex * t - x, a[1] + ey * t - y), al = Math.abs((ey * nx - ex * ny) / l);
-      const s = d + (al > 0.95 ? 0 : 1e6 * (1 - al));
-      if (s < best) {
-        best = s;
-        id = p.id;
-        dist = d;
+    for (const p of parts) {
+      const B = p.box || (p.box = p.pts.reduce((o, q) => [Math.min(o[0], q[0]), Math.min(o[1], q[1]), Math.max(o[2], q[0]), Math.max(o[3], q[1])], [1e18, 1e18, -1e18, -1e18]));
+      if (Math.hypot(Math.max(0, B[0] - x, x - B[2]), Math.max(0, B[1] - y, y - B[3])) >= best) continue;
+      for (let i = 1; i < p.pts.length; i++) {
+        const a = p.pts[i - 1], b = p.pts[i], ex = b[0] - a[0], ey = b[1] - a[1], l = Math.hypot(ex, ey);
+        if (l < 1e-9) continue;
+        const t = Math.max(0, Math.min(1, ((x - a[0]) * ex + (y - a[1]) * ey) / l / l));
+        const d = Math.hypot(a[0] + ex * t - x, a[1] + ey * t - y), al = Math.abs((ey * nx - ex * ny) / l);
+        const s = d + (al > 0.95 ? 0 : 1e6 * (1 - al));
+        if (s < best) {
+          best = s;
+          id = p.id;
+          dist = d;
+        }
       }
     }
     return { id, d: dist };
@@ -928,6 +1010,8 @@
     toWorld,
     toLocal,
     tess,
+    gearDims,
+    gearDist,
     entVerts,
     profile,
     props,
@@ -1341,7 +1425,7 @@ if (typeof module !== "undefined") module.exports = Kernel;
     return String(Object.is(v, -0) ? 0 : v);
   };
   const px = (p) => View.scr(Kernel.toWorld(S.pl, p[0], p[1]));
-  const TOOLS = [["select", "\u9078\u629E"], ["line", "\u7DDA"], ["rect", "\u56DB\u89D2"], ["circ", "\u5186"], ["slot", "\u9577\u7A74"], ["ngon", "\u591A\u89D2\u5F62"]];
+  const TOOLS = [["select", "\u9078\u629E"], ["line", "\u7DDA"], ["rect", "\u56DB\u89D2"], ["circ", "\u5186"], ["gear", "\u6B6F\u8ECA"], ["slot", "\u9577\u7A74"], ["ngon", "\u591A\u89D2\u5F62"]];
   function open(ents, pl, lm, faceTris, h) {
     host = h;
     S = { ents: JSON.parse(JSON.stringify(ents)), pl, lm, faceTris, tool: ents.length ? "select" : "rect", sel: null, part: null, draft: null, cur: null, undo: [], redo: [], labels: [], refs: refs(lm, pl), snap: null };
@@ -1416,6 +1500,43 @@ if (typeof module !== "undefined") module.exports = Kernel;
     });
     return o;
   }
+  const MOD = [0.5, 0.8, 1, 1.25, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10], ZMIN = 6, ZMAX = 200, teeth = (z) => Math.max(ZMIN, Math.min(ZMAX, Math.round(z)));
+  let lastG = null;
+  function newGear(id, c, R) {
+    const g = S.ents.filter((e) => e.t === "gear").pop() || lastG, m = g ? g.m : MOD.reduce((a, b) => Math.abs(b - R / 10) < Math.abs(a - R / 10) ? b : a), z = teeth(2 * R / m);
+    return { id, t: "gear", x: c[0], y: c[1], m, z, pa: g ? g.pa : 20, bore: Math.max(1, Math.round(m * z / 5)), bl: g ? g.bl : 0.1, xs: 0, a: 0 };
+  }
+  function mate(e) {
+    const c = { ...e, id: uid(), xs: 0, mt: e.id, md: 0 };
+    S.ents.push(c);
+    S.sel = c.id;
+    S.part = null;
+  }
+  const mother = (e) => e.mt && S.ents.find((q) => q.id === e.mt);
+  function follow() {
+    for (const c of S.ents) if (c.mt) {
+      const e = mother(c);
+      if (!e) {
+        delete c.mt;
+        delete c.md;
+        continue;
+      }
+      c.m = e.m;
+      c.pa = e.pa;
+      const q = Kernel.rot2(Kernel.gearDist(e, c), 0, c.md);
+      c.x = r4(e.x + q[0]);
+      c.y = r4(e.y + q[1]);
+      c.a = r4((c.md + 180 - ((e.a || 0) - c.md) * e.z / c.z - 180 / c.z) % 360);
+    }
+  }
+  const aim = (e) => {
+    const o = mother(e);
+    if (o && D([e.x, e.y], [o.x, o.y]) > 1e-6) e.md = r4(Math.atan2(e.y - o.y, e.x - o.x) * 180 / Math.PI);
+  };
+  const top = (e) => {
+    for (let q; q = mother(e); ) e = q;
+    return e;
+  };
   function make(t, a, b) {
     const id = uid(), w = Math.abs(b[0] - a[0]), h = Math.abs(b[1] - a[1]), d = D(a, b);
     if (t === "rect") return w > 1e-6 && h > 1e-6 ? { id, t, x: r4((a[0] + b[0]) / 2), y: r4((a[1] + b[1]) / 2), w: r4(w), h: r4(h), r: 0, a: 0 } : null;
@@ -1423,6 +1544,7 @@ if (typeof module !== "undefined") module.exports = Kernel;
     const st = step(), rr = Math.max(st, Math.round(d / st) * st);
     if (t === "circ") return { id, t, x: a[0], y: a[1], d: r4(2 * rr) };
     if (t === "ngon") return { id, t, x: a[0], y: a[1], d: r4(2 * rr), n: 6, r: 0, a: 0 };
+    if (t === "gear") return newGear(id, a, rr);
     if (t === "slot") return { id, t, x: r4((a[0] + b[0]) / 2), y: r4((a[1] + b[1]) / 2), l: r4(d), w: r4(Math.max(st, Math.round(d / 2 / st) * st)), a: r4(Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI) };
   }
   function addEnt(e) {
@@ -1445,6 +1567,10 @@ if (typeof module !== "undefined") module.exports = Kernel;
     if (e.t === "rect") v.forEach((p, i) => o.push({ p, k: "c", i }));
     if (e.t === "circ") o.push({ p: [e.x + e.d / 2, e.y], k: "d" });
     if (e.t === "ngon") o.push({ p: v[0], k: "d" });
+    if (e.t === "gear") {
+      const q = Kernel.rot2(e.m * e.z / 2, 0, e.a);
+      o.push({ p: [q[0] + e.x, q[1] + e.y], k: "d" });
+    }
     if (e.t === "slot") for (const s of [-1, 1]) {
       const q = Kernel.rot2(s * e.l / 2, 0, e.a);
       o.push({ p: [q[0] + e.x, q[1] + e.y], k: "e", i: s });
@@ -1481,6 +1607,10 @@ if (typeof module !== "undefined") module.exports = Kernel;
       e.h = r4(Math.abs(l[1]));
       e.x = r4((p[0] + f[0]) / 2);
       e.y = r4((p[1] + f[1]) / 2);
+    }
+    if (e.t === "gear") {
+      e.z = teeth(2 * D(p, [e.x, e.y]) / e.m);
+      return;
     }
     if (h.k === "d") {
       const st = step(), k = e.t === "ngon" ? Math.cos(Math.PI / e.n) : 1;
@@ -1546,6 +1676,10 @@ if (typeof module !== "undefined") module.exports = Kernel;
           e.y = r4(o.y + dy);
         }
       }
+      if (e.t === "gear") {
+        if (!dr.h || dr.h.k === "o") aim(e);
+        follow();
+      }
       host.live();
     }
     View.inv();
@@ -1571,7 +1705,7 @@ if (typeof module !== "undefined") module.exports = Kernel;
       S.cur = null;
       if (gh) addEnt(gh);
       else {
-        const st = step() * 2, k = { rect: [st * 10, st * 6], circ: [st * 5, 0], ngon: [st * 5, 0], slot: [st * 8, 0] }[S.tool], a = d.a, q = S.tool === "rect" || S.tool === "slot" ? [[a[0] - k[0] / 2, a[1] - k[1] / 2], [a[0] + k[0] / 2, a[1] + k[1] / 2]] : [a, [a[0] + k[0], a[1]]];
+        const st = step() * 2, k = { rect: [st * 10, st * 6], circ: [st * 5, 0], ngon: [st * 5, 0], gear: [st * 5, 0], slot: [st * 8, 0] }[S.tool], a = d.a, q = S.tool === "rect" || S.tool === "slot" ? [[a[0] - k[0] / 2, a[1] - k[1] / 2], [a[0] + k[0] / 2, a[1] + k[1] / 2]] : [a, [a[0] + k[0], a[1]]];
         addEnt(make(S.tool, q[0], q[1]));
       }
     }
@@ -1587,6 +1721,7 @@ if (typeof module !== "undefined") module.exports = Kernel;
   function cancel() {
     if (dr && dr.k === "edit" && dr.moved) {
       Object.assign(dr.e, dr.o);
+      follow();
       S.undo.pop();
     }
     dr = null;
@@ -1650,6 +1785,11 @@ if (typeof module !== "undefined") module.exports = Kernel;
     } }, { name: "\u5E45", v: e.w, at: R(e.l / 2 + e.w / 2, 0), set: (v) => {
       if (P(v)) e.w = v;
     } }];
+    if (e.t === "gear") return [{ name: "\u6B6F\u6570", v: e.z, pre: "\u6B6F\u6570 ", at: [e.x, e.y + Kernel.gearDims(e).ra], set: (v) => {
+      e.z = teeth(v);
+    } }, ...e.bore ? [{ name: "\u8EF8\u7A74\u306E\u76F4\u5F84", v: e.bore, pre: "\xD8", at: [e.x, e.y + e.bore / 2], set: (v) => {
+      if (P(v)) e.bore = v;
+    } }] : []];
     if (e.p.length > 24) return [];
     const o = [];
     e.p.forEach((a, i) => {
@@ -1663,13 +1803,26 @@ if (typeof module !== "undefined") module.exports = Kernel;
     const e = ent();
     if (!e) return [];
     const n = (k, name, o = {}) => ({ name, v: e[k], set: (v) => {
-      if (o.min === void 0 || v >= o.min) e[k] = o.int ? Math.round(v) : v;
+      if (o.min === void 0 || v >= o.min) {
+        if (o.max !== void 0) v = Math.min(o.max, v);
+        e[k] = o.int ? Math.round(v) : v;
+      }
     }, ...o });
     const at = [n("x", "\u4E2D\u5FC3 X", { any: 1 }), n("y", "\u4E2D\u5FC3 Y", { any: 1 })], rot = n("a", "\u56DE\u8EE2", { u: "\xB0", any: 1, st: 15 });
     if (e.t === "rect") return [n("w", "\u5E45", { min: 1e-3 }), n("h", "\u9AD8\u3055", { min: 1e-3 }), n("r", "\u89D2\u306E\u4E38\u307F", { min: 0 }), ...at, rot];
     if (e.t === "circ") return [n("d", "\u76F4\u5F84", { min: 1e-3 }), ...at];
     if (e.t === "ngon") return [n("d", "\u5BFE\u8FBA", { min: 1e-3 }), n("n", "\u89D2\u306E\u6570", { min: 3, int: 1, u: "" }), n("r", "\u89D2\u306E\u4E38\u307F", { min: 0 }), ...at, rot];
     if (e.t === "slot") return [n("l", "\u4E2D\u5FC3\u9593", { min: 1e-3 }), n("w", "\u5E45", { min: 1e-3 }), ...at, rot];
+    if (e.t === "gear") {
+      lastG = e;
+      return [{ ...n("m", "\u30E2\u30B8\u30E5\u30FC\u30EB", { min: 0.2 }), set: (v) => {
+        if (v >= 0.2) top(e).m = Math.min(50, v);
+      } }, n("z", "\u6B6F\u6570", { min: ZMIN, max: ZMAX, int: 1, u: "\u679A" }), n("bore", "\u8EF8\u7A74", { min: 0 }), n("bl", "\u3059\u304D\u9593", { min: 0, max: e.m / 2 }), { ...n("pa", "\u5727\u529B\u89D2", { min: 14, u: "\xB0" }), set: (v) => {
+        top(e).pa = Math.max(14, Math.min(30, v));
+      } }, { name: "\u8EE2\u4F4D\u4FC2\u6570", v: e.xs, u: "", any: 1, set: (v) => {
+        e.xs = Math.max(-0.5, Math.min(1, v));
+      } }, ...mother(e) ? [n("md", "\u76F8\u624B\u304B\u3089\u898B\u305F\u5411\u304D", { u: "\xB0", any: 1 })] : [...at, rot]];
+    }
     const q = S.part, i = q && q.i;
     if (q && q.k === "v" && e.p[i]) return [{ name: "\u9802\u70B9 X", v: e.p[i][0], any: 1, set: (v) => {
       e.p[i] = [v, e.p[i][1]];
@@ -1689,6 +1842,7 @@ if (typeof module !== "undefined") module.exports = Kernel;
   function edit(fn) {
     push();
     fn();
+    follow();
     host.change();
   }
   function acts() {
@@ -1720,9 +1874,15 @@ if (typeof module !== "undefined") module.exports = Kernel;
         e.closed = true;
       })]);
     }
+    if (e.t === "gear") o.push(["\u304B\u307F\u5408\u3046\u6B6F\u8ECA\u3092\u8FFD\u52A0", () => edit(() => mate(e))], ...mother(e) ? [["\u304B\u307F\u5408\u3044\u3092\u89E3\u9664", () => edit(() => {
+      delete e.mt;
+      delete e.md;
+    })]] : []);
     const copy = (f) => edit(() => {
       const c = JSON.parse(JSON.stringify(e));
       c.id = uid();
+      delete c.mt;
+      delete c.md;
       f(c);
       S.ents.push(c);
       S.sel = c.id;
@@ -1735,7 +1895,8 @@ if (typeof module !== "undefined") module.exports = Kernel;
       } else {
         if (k) c.y = r4(-c.y);
         else c.x = r4(-c.x);
-        if (c.a) c.a = -c.a;
+        if (c.t === "gear" && !k) c.a = r4(180 - (c.a || 0));
+        else if (c.a) c.a = -c.a;
       }
     };
     o.push(["\u8907\u88FD", () => copy((c) => {
@@ -1872,6 +2033,16 @@ if (typeof module !== "undefined") module.exports = Kernel;
     };
     for (const e2 of S.ents) draw(e2, e2.id === S.sel);
     if (S.ghost) draw(S.ghost, true);
+    for (const e2 of S.ghost ? S.ents.concat(S.ghost) : S.ents) if (e2.t === "gear") {
+      const q = px([e2.x, e2.y]);
+      g.beginPath();
+      g.arc(q[0], q[1], e2.m * e2.z / 2 * s, 0, 7);
+      g.setLineDash([12, 4, 3, 4]);
+      g.strokeStyle = C.mute;
+      g.lineWidth = 1.2;
+      g.stroke();
+      g.setLineDash([]);
+    }
     const dot = (p, r, c, f) => {
       const q = px(p);
       g.beginPath();
@@ -2105,6 +2276,7 @@ if (typeof module !== "undefined") module.exports = Kernel;
     rect: "M4 6h16v12H4z",
     circ: "M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0",
     slot: "M8 7h8a5 5 0 0 1 0 10H8A5 5 0 0 1 8 7z",
+    gear: "M18.22 10.48 21.51 10.66 21.51 13.34 18.22 13.52 17.47 15.32 19.67 17.77 17.77 19.67 15.32 17.47 13.52 18.22 13.34 21.51 10.66 21.51 10.48 18.22 8.68 17.47 6.23 19.67 4.33 17.77 6.53 15.32 5.78 13.52 2.49 13.34 2.49 10.66 5.78 10.48 6.53 8.68 4.33 6.23 6.23 4.33 8.68 6.53 10.48 5.78 10.66 2.49 13.34 2.49 13.52 5.78 15.32 6.53 17.77 4.33 19.67 6.23 17.47 8.68zM9.4 12a2.6 2.6 0 1 0 5.2 0 2.6 2.6 0 1 0-5.2 0",
     ngon: "M12 3.500 19.500 8v8L12 20.500 4.500 16V8z",
     outline: "M4 4h16v16H4zM8 8h8v8H8z",
     x: "M6 6l12 12M18 6 6 18",
@@ -2607,6 +2779,10 @@ if (typeof module !== "undefined") module.exports = Kernel;
         }
         Sketch.edit(() => f.set(v));
       } }) }, fmt(f.v) + (f.u || ""))));
+      if (e && e.t === "gear") {
+        const G = K.gearDims(e);
+        k.push(el("span", { class: "note", style: "align-self:center;flex:none;padding:0 6px" }, "\u57FA\u6E96\u5186 \xD8".concat(fmt(2 * G.r), "\u3000\u6B6F\u5148\u5186 \xD8").concat(fmt(2 * G.ra))));
+      }
       k.push(...Sketch.acts().map(([t, fn, c]) => btn(t, fn, c || "")));
       if (e && e.t === "line" && !S.part) k.unshift(el("span", { class: "note", style: "align-self:center;flex:none;padding:0 6px" }, "\u8FBA\u3084\u9802\u70B9\u3092\u30BF\u30C3\u30D7\u3067\u7DE8\u96C6"));
     }
@@ -3459,6 +3635,7 @@ if (typeof module !== "undefined") module.exports = Kernel;
   $("bView").onclick = () => viewSheet(true);
   $("bExport").onclick = exportSheet;
   const D = (p, off = 0) => ({ t: "datum", p, off }), Fc = (label, n, d) => ({ t: "face", label, n, d }), ex = (o) => ({ type: "extrude", op: "add", ext: "one", rev: false, depth: 10, taper: 0, thin: false, thick: 2, floor: 2, ...o }), hole = (o) => ({ type: "hole", d: 6.6, kind: "simple", cd: 11, ch: 6.5, thru: true, depth: 10, tip: true, ...o }), top = "base/top";
+  const spur = (id, z, bore, x = 0, a = 0, o = {}) => ({ id, t: "gear", x, y: 0, m: 2, z, pa: 20, bore, bl: 0.1, xs: 0, a, ...o });
   const SAMPLES = [
     () => ({ ...fresh(), name: "\u8EF8\u53D7\u30D6\u30E9\u30B1\u30C3\u30C8", features: [
       ex({ id: "base", name: "\u30D9\u30FC\u30B9", plane: D("XY"), sk: { ents: [{ id: "a", t: "rect", x: 0, y: 0, w: 96, h: 56, r: 10, a: 0 }] } }),
@@ -3484,6 +3661,10 @@ if (typeof module !== "undefined") module.exports = Kernel;
       hole({ id: "bolt", name: "\u53D6\u4ED8\u7A74", plane: Fc("rev/rev/a.s2", [0, 0, 1], 8), pos: [{ id: "a", x: 23, y: 0 }], d: 5.5 }),
       { id: "pat", type: "pattern", name: "\u5186\u5F62 \xD76", target: "bolt", kind: "circ", ax1: "x", n1: 3, d1: 20, two: false, ax2: "y", n2: 2, d2: 20, ax: "z", cx: 0, cy: 0, n: 6, ang: 360 },
       { id: "cha", type: "chamfer", name: "\u8EF8\u7AEF\u306E\u9762\u53D6\u308A", r: 1.5, edges: [{ pairs: [["rev/rev/a.s5", "rev/rev/a.s6"].sort().join("|")], mid: [10, 0, 62] }] }
+    ] }),
+    () => ({ ...fresh(), name: "\u5E73\u6B6F\u8ECA\u306E\u30DA\u30A2", color: "#e8b71a", features: [
+      ex({ id: "gear", name: "\u6B6F\u8ECA 24\u679A\u306812\u679A", plane: D("XY"), depth: 8, sk: { ents: [spur("a", 24, 8), spur("b", 12, 6, 36, 165, { mt: "a", md: 0 })] } }),
+      ex({ id: "hub", name: "\u30CF\u30D6", plane: Fc("gear/top", [0, 0, 1], 8), depth: 6, sk: { ents: [{ id: "a", t: "circ", x: 0, y: 0, d: 18 }, { id: "b", t: "circ", x: 0, y: 0, d: 8 }] } })
     ] })
   ];
   async function boot(h = {}) {

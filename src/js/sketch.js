@@ -5,7 +5,7 @@ const Sketch = (() => {
   const r4 = x => Math.round(x * 1e4) / 1e4, D = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   const fmt = x => { const v = Math.round(x * 100) / 100; return String(Object.is(v, -0) ? 0 : v); };
   const px = p => View.scr(Kernel.toWorld(S.pl, p[0], p[1]));
-  const TOOLS = [['select', '選択'], ['line', '線'], ['rect', '四角'], ['circ', '円'], ['slot', '長穴'], ['ngon', '多角形']];
+  const TOOLS = [['select', '選択'], ['line', '線'], ['rect', '四角'], ['circ', '円'], ['gear', '歯車'], ['slot', '長穴'], ['ngon', '多角形']];
 
   function open(ents, pl, lm, faceTris, h) {
     host = h; S = { ents: JSON.parse(JSON.stringify(ents)), pl, lm, faceTris, tool: ents.length ? 'select' : 'rect', sel: null, part: null, draft: null, cur: null, undo: [], redo: [], labels: [], refs: refs(lm, pl), snap: null };
@@ -34,6 +34,26 @@ const Sketch = (() => {
     return o;
   }
 
+  /* ---------- 歯車 ---------- */
+  const MOD = [.5, .8, 1, 1.25, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10], ZMIN = 6, ZMAX = 200, teeth = z => Math.max(ZMIN, Math.min(ZMAX, Math.round(z)));
+  let lastG = null;                                // 組み合わせやすいよう、次の歯車は前と同じモジュールにする
+  function newGear(id, c, R) {
+    const g = S.ents.filter(e => e.t === 'gear').pop() || lastG, m = g ? g.m : MOD.reduce((a, b) => Math.abs(b - R / 10) < Math.abs(a - R / 10) ? b : a), z = teeth(2 * R / m);
+    return { id, t: 'gear', x: c[0], y: c[1], m, z, pa: g ? g.pa : 20, bore: Math.max(1, Math.round(m * z / 5)), bl: g ? g.bl : .1, xs: 0, a: 0 };
+  }
+  // かみ合う相手は mt（元の歯車の id）と md（元から見た向き）を持ち、元の変更に付いてくる
+  function mate(e) { const c = { ...e, id: uid(), xs: 0, mt: e.id, md: 0 }; S.ents.push(c); S.sel = c.id; S.part = null; }
+  const mother = e => e.mt && S.ents.find(q => q.id === e.mt);
+  function follow() {
+    for (const c of S.ents) if (c.mt) {
+      const e = mother(c); if (!e) { delete c.mt; delete c.md; continue; }
+      c.m = e.m; c.pa = e.pa; const q = Kernel.rot2(Kernel.gearDist(e, c), 0, c.md); c.x = r4(e.x + q[0]); c.y = r4(e.y + q[1]);
+      c.a = r4((c.md + 180 - ((e.a || 0) - c.md) * e.z / c.z - 180 / c.z) % 360);
+    }
+  }
+  const aim = e => { const o = mother(e); if (o && D([e.x, e.y], [o.x, o.y]) > 1e-6) e.md = r4(Math.atan2(e.y - o.y, e.x - o.x) * 180 / Math.PI); };
+  const top = e => { for (let q; (q = mother(e));) e = q; return e; };
+
   /* ---------- 作図 ---------- */
   function make(t, a, b) {
     const id = uid(), w = Math.abs(b[0] - a[0]), h = Math.abs(b[1] - a[1]), d = D(a, b);
@@ -41,6 +61,7 @@ const Sketch = (() => {
     if (d < 1e-6) return null; const st = step(), rr = Math.max(st, Math.round(d / st) * st);
     if (t === 'circ') return { id, t, x: a[0], y: a[1], d: r4(2 * rr) };
     if (t === 'ngon') return { id, t, x: a[0], y: a[1], d: r4(2 * rr), n: 6, r: 0, a: 0 };
+    if (t === 'gear') return newGear(id, a, rr);
     if (t === 'slot') return { id, t, x: r4((a[0] + b[0]) / 2), y: r4((a[1] + b[1]) / 2), l: r4(d), w: r4(Math.max(st, Math.round(d / 2 / st) * st)), a: r4(Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI) };
   }
   function addEnt(e) { push(); S.ents.push(e); S.sel = e.id; S.part = null; S.tool = 'select'; host.change(); }
@@ -52,7 +73,7 @@ const Sketch = (() => {
   function handles(e) {
     if (e.t === 'line') return e.p.map((p, i) => ({ p, k: 'v', i }));
     const v = Kernel.entVerts(e), o = [{ p: [e.x, e.y], k: 'o' }];
-    if (e.t === 'rect') v.forEach((p, i) => o.push({ p, k: 'c', i })); if (e.t === 'circ') o.push({ p: [e.x + e.d / 2, e.y], k: 'd' }); if (e.t === 'ngon') o.push({ p: v[0], k: 'd' });
+    if (e.t === 'rect') v.forEach((p, i) => o.push({ p, k: 'c', i })); if (e.t === 'circ') o.push({ p: [e.x + e.d / 2, e.y], k: 'd' }); if (e.t === 'ngon') o.push({ p: v[0], k: 'd' }); if (e.t === 'gear') { const q = Kernel.rot2(e.m * e.z / 2, 0, e.a); o.push({ p: [q[0] + e.x, q[1] + e.y], k: 'd' }); }
     if (e.t === 'slot') for (const s of [-1, 1]) { const q = Kernel.rot2(s * e.l / 2, 0, e.a); o.push({ p: [q[0] + e.x, q[1] + e.y], k: 'e', i: s }); } return o;
   }
   function hit(x, y) {
@@ -64,6 +85,7 @@ const Sketch = (() => {
     if (e.t === 'line') { e.p[h.i] = p; return; }
     if (h.k === 'o') { e.x = p[0]; e.y = p[1]; return; }
     if (e.t === 'rect') { const f = Kernel.entVerts(o)[(h.i + 2) % 4], l = Kernel.rot2(p[0] - f[0], p[1] - f[1], -e.a); if (Math.abs(l[0]) < 1e-3 || Math.abs(l[1]) < 1e-3) return; e.w = r4(Math.abs(l[0])); e.h = r4(Math.abs(l[1])); e.x = r4((p[0] + f[0]) / 2); e.y = r4((p[1] + f[1]) / 2); }
+    if (e.t === 'gear') { e.z = teeth(2 * D(p, [e.x, e.y]) / e.m); return; }
     if (h.k === 'd') { const st = step(), k = e.t === 'ngon' ? Math.cos(Math.PI / e.n) : 1; e.d = r4(Math.max(st, 2 * Math.round(D(p, [e.x, e.y]) * k / st) * st)); }
     if (h.k === 'e') { const q = Kernel.rot2(-h.i * o.l / 2, 0, o.a), f = [q[0] + o.x, q[1] + o.y]; if (D(p, f) < 1e-3) return; e.l = r4(D(p, f)); e.a = r4(Math.atan2((p[1] - f[1]) * h.i, (p[0] - f[0]) * h.i) * 180 / Math.PI); e.x = r4((p[0] + f[0]) / 2); e.y = r4((p[1] + f[1]) / 2); }
   }
@@ -85,7 +107,7 @@ const Sketch = (() => {
       const e = dr.e, o = dr.o;
       if (dr.h) { const n = dr.h.i, from = e.t === 'line' ? o.p[n ? n - 1 : o.p.length - 1] : null; S.cur = snap(x, y, from, e.id); if (S.cur) moveHandle(e, dr.h, S.cur, o); }
       else { const p = View.onPlane(x, y, S.pl), st = step(), dx = Math.round((p[0] - dr.a[0]) / st) * st, dy = Math.round((p[1] - dr.a[1]) / st) * st; if (e.t === 'line') e.p = o.p.map(q => [r4(q[0] + dx), r4(q[1] + dy)]); else { e.x = r4(o.x + dx); e.y = r4(o.y + dy); } }
-      host.live();
+      if (e.t === 'gear') { if (!dr.h || dr.h.k === 'o') aim(e); follow(); } host.live();
     } View.inv();
   }
   function up(x, y) {
@@ -93,11 +115,11 @@ const Sketch = (() => {
     if (d.k === 'line' && S.cur) {
       const c = S.cur; S.cur = null; if (!S.draft) S.draft = { t: 'line', p: [c] }; else { const p = S.draft.p; if (p.length > 2 && D(px(p[0]), px(c)) < 14) return endLine(true); if (D(p[p.length - 1], c) > 1e-6) p.push(c); } host.change();
     }
-    if (d.k === 'new') { const gh = S.ghost; S.ghost = null; S.cur = null; if (gh) addEnt(gh); else { const st = step() * 2, k = { rect: [st * 10, st * 6], circ: [st * 5, 0], ngon: [st * 5, 0], slot: [st * 8, 0] }[S.tool], a = d.a, q = S.tool === 'rect' || S.tool === 'slot' ? [[a[0] - k[0] / 2, a[1] - k[1] / 2], [a[0] + k[0] / 2, a[1] + k[1] / 2]] : [a, [a[0] + k[0], a[1]]]; addEnt(make(S.tool, q[0], q[1])); } }
+    if (d.k === 'new') { const gh = S.ghost; S.ghost = null; S.cur = null; if (gh) addEnt(gh); else { const st = step() * 2, k = { rect: [st * 10, st * 6], circ: [st * 5, 0], ngon: [st * 5, 0], gear: [st * 5, 0], slot: [st * 8, 0] }[S.tool], a = d.a, q = S.tool === 'rect' || S.tool === 'slot' ? [[a[0] - k[0] / 2, a[1] - k[1] / 2], [a[0] + k[0] / 2, a[1] + k[1] / 2]] : [a, [a[0] + k[0], a[1]]]; addEnt(make(S.tool, q[0], q[1])); } }
     if (d.k === 'edit') { S.cur = null; if (!d.moved) { S.part = d.h ? (d.h.k === 'v' ? { k: 'v', i: d.h.i } : null) : segPart(d.e, d.part); } host.change(); }
   }
   const segPart = (e, id) => e.t === 'line' && id ? id[0] === 's' ? { k: 's', i: +id.slice(1) } : { k: 'v', i: +id.slice(1) } : null;
-  function cancel() { if (dr && dr.k === 'edit' && dr.moved) { Object.assign(dr.e, dr.o); S.undo.pop(); } dr = null; S.cur = S.ghost = null; View.inv(); }
+  function cancel() { if (dr && dr.k === 'edit' && dr.moved) { Object.assign(dr.e, dr.o); follow(); S.undo.pop(); } dr = null; S.cur = S.ghost = null; View.inv(); }
   function tap(x, y) { const l = labelAt(x, y); if (l) { host.edit(l); return; } const h = hit(x, y); if (h) { S.sel = h.e.id; S.part = segPart(h.e, h.part); } else { S.sel = null; S.part = null; } host.change(); }
   function labelAt(x, y) { for (const l of S.labels) if (Math.abs(x - l.x) < l.w / 2 + 6 && Math.abs(y - l.y) < 20) return l; return null; }
 
@@ -114,21 +136,23 @@ const Sketch = (() => {
     if (e.t === 'circ') return [{ name: '直径', v: e.d, pre: 'Ø', at: [e.x, e.y + e.d / 2], set: v => { if (P(v)) e.d = v; } }];
     if (e.t === 'ngon') return [{ name: '対辺（内接円径）', v: e.d, pre: '対辺 ', at: R(0, e.d / 2), set: v => { if (P(v)) e.d = v; } }];
     if (e.t === 'slot') return [{ name: '中心間の長さ', v: e.l, a: R(-e.l / 2, -e.w / 2), b: R(e.l / 2, -e.w / 2), set: v => { if (P(v)) e.l = v; } }, { name: '幅', v: e.w, at: R(e.l / 2 + e.w / 2, 0), set: v => { if (P(v)) e.w = v; } }];
+    if (e.t === 'gear') return [{ name: '歯数', v: e.z, pre: '歯数 ', at: [e.x, e.y + Kernel.gearDims(e).ra], set: v => { e.z = teeth(v); } }, ...(e.bore ? [{ name: '軸穴の直径', v: e.bore, pre: 'Ø', at: [e.x, e.y + e.bore / 2], set: v => { if (P(v)) e.bore = v; } }] : [])];
     if (e.p.length > 24) return []; const o = []; e.p.forEach((a, i) => { if (!e.closed && i === e.p.length - 1) return; const b = e.p[(i + 1) % e.p.length]; o.push({ name: '長さ', v: D(a, b), a, b, set: v => setLen(e, i, v) }); }); return o;
   }
   /** 選択中の図形の入力欄 */
   function fields() {
-    const e = ent(); if (!e) return []; const n = (k, name, o = {}) => ({ name, v: e[k], set: v => { if (o.min === undefined || v >= o.min) e[k] = o.int ? Math.round(v) : v; }, ...o });
+    const e = ent(); if (!e) return []; const n = (k, name, o = {}) => ({ name, v: e[k], set: v => { if (o.min === undefined || v >= o.min) { if (o.max !== undefined) v = Math.min(o.max, v); e[k] = o.int ? Math.round(v) : v; } }, ...o });
     const at = [n('x', '中心 X', { any: 1 }), n('y', '中心 Y', { any: 1 })], rot = n('a', '回転', { u: '°', any: 1, st: 15 });
     if (e.t === 'rect') return [n('w', '幅', { min: .001 }), n('h', '高さ', { min: .001 }), n('r', '角の丸み', { min: 0 }), ...at, rot];
     if (e.t === 'circ') return [n('d', '直径', { min: .001 }), ...at];
     if (e.t === 'ngon') return [n('d', '対辺', { min: .001 }), n('n', '角の数', { min: 3, int: 1, u: '' }), n('r', '角の丸み', { min: 0 }), ...at, rot];
     if (e.t === 'slot') return [n('l', '中心間', { min: .001 }), n('w', '幅', { min: .001 }), ...at, rot];
+    if (e.t === 'gear') { lastG = e; return [{ ...n('m', 'モジュール', { min: .2 }), set: v => { if (v >= .2) top(e).m = Math.min(50, v); } }, n('z', '歯数', { min: ZMIN, max: ZMAX, int: 1, u: '枚' }), n('bore', '軸穴', { min: 0 }), n('bl', 'すき間', { min: 0, max: e.m / 2 }), { ...n('pa', '圧力角', { min: 14, u: '°' }), set: v => { top(e).pa = Math.max(14, Math.min(30, v)); } }, { name: '転位係数', v: e.xs, u: '', any: 1, set: v => { e.xs = Math.max(-.5, Math.min(1, v)); } }, ...(mother(e) ? [n('md', '相手から見た向き', { u: '°', any: 1 })] : [...at, rot])]; }
     const q = S.part, i = q && q.i; if (q && q.k === 'v' && e.p[i]) return [{ name: '頂点 X', v: e.p[i][0], any: 1, set: v => { e.p[i] = [v, e.p[i][1]]; } }, { name: '頂点 Y', v: e.p[i][1], any: 1, set: v => { e.p[i] = [e.p[i][0], v]; } }, ...(e.b[i] || e.b[(i - 1 + e.p.length) % e.p.length] ? [] : [{ name: '角の丸み', v: e.r[i] || 0, set: v => { if (v >= 0) e.r[i] = v; } }])];
     if (q && q.k === 's' && e.p[i]) { const a = e.p[i], b = e.p[(i + 1) % e.p.length]; return [{ name: '長さ', v: D(a, b), set: v => setLen(e, i, v) }, { name: '角度', v: Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI, u: '°', any: 1, st: 15, set: v => setAng(e, i, v) }, { name: '円弧のふくらみ', v: (e.b[i] || 0) * D(a, b) / 2, any: 1, set: v => { e.b[i] = v / (D(a, b) / 2); } }]; }
     return [];
   }
-  function edit(fn) { push(); fn(); host.change(); }
+  function edit(fn) { push(); fn(); follow(); host.change(); }
   function acts() {
     const e = ent(); if (!e) return []; const o = [], q = S.part;
     if (e.t === 'line') {
@@ -136,8 +160,9 @@ const Sketch = (() => {
       if (q && q.k === 'v' && e.p.length > (e.closed ? 3 : 2)) o.push(['頂点を削除', () => edit(() => { e.p.splice(q.i, 1); e.b.splice(q.i, 1); e.r.splice(q.i, 1); S.part = null; })]);
       if (!e.closed && e.p.length > 2) o.push(['輪郭を閉じる', () => edit(() => { e.closed = true; })]);
     }
-    const copy = f => edit(() => { const c = JSON.parse(JSON.stringify(e)); c.id = uid(); f(c); S.ents.push(c); S.sel = c.id; S.part = null; });
-    const flip = k => c => { if (c.t === 'line') { c.p = c.p.map(p => k ? [p[0], r4(-p[1])] : [r4(-p[0]), p[1]]); c.b = c.b.map(b => -b); } else { if (k) c.y = r4(-c.y); else c.x = r4(-c.x); if (c.a) c.a = -c.a; } };
+    if (e.t === 'gear') o.push(['かみ合う歯車を追加', () => edit(() => mate(e))], ...(mother(e) ? [['かみ合いを解除', () => edit(() => { delete e.mt; delete e.md; })]] : []));
+    const copy = f => edit(() => { const c = JSON.parse(JSON.stringify(e)); c.id = uid(); delete c.mt; delete c.md; f(c); S.ents.push(c); S.sel = c.id; S.part = null; });
+    const flip = k => c => { if (c.t === 'line') { c.p = c.p.map(p => k ? [p[0], r4(-p[1])] : [r4(-p[0]), p[1]]); c.b = c.b.map(b => -b); } else { if (k) c.y = r4(-c.y); else c.x = r4(-c.x); if (c.t === 'gear' && !k) c.a = r4(180 - (c.a || 0)); else if (c.a) c.a = -c.a; } };
     o.push(['複製', () => copy(c => { const s = step() * 2; if (c.t === 'line') c.p = c.p.map(p => [r4(p[0] + s), r4(p[1] - s)]); else { c.x = r4(c.x + s); c.y = r4(c.y - s); } })], ['左右に反転コピー', () => copy(flip(0))], ['上下に反転コピー', () => copy(flip(1))], ['削除', del, 'bad']); return o;
   }
   function del() { if (!ent()) return; edit(() => { S.ents = S.ents.filter(e => e.id !== S.sel); S.sel = null; S.part = null; }); }
@@ -162,6 +187,7 @@ const Sketch = (() => {
     const pr = Kernel.profile({ ents: S.ents }, 48); if (pr.loops.length) { g.beginPath(); for (const l of pr.loops) { l.forEach((p, i) => { const q = px(p); i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }); g.closePath(); } g.fillStyle = C.acc; g.globalAlpha = .13; g.fill('evenodd'); g.globalAlpha = 1; }
     const draw = (e, on) => { const t = Kernel.tess(e, 72); for (const p of t.parts) { path(p.pts); const hot = on && S.part && S.part.k === 's' && p.id === 's' + S.part.i; g.strokeStyle = hot ? C.warn : on ? C.acc : C.ink; g.lineWidth = hot ? 5 : on ? 3.2 : 2.4; g.lineCap = 'round'; g.stroke(); } };
     for (const e of S.ents) draw(e, e.id === S.sel); if (S.ghost) draw(S.ghost, true);
+    for (const e of S.ghost ? S.ents.concat(S.ghost) : S.ents) if (e.t === 'gear') { const q = px([e.x, e.y]); g.beginPath(); g.arc(q[0], q[1], e.m * e.z / 2 * s, 0, 7); g.setLineDash([12, 4, 3, 4]); g.strokeStyle = C.mute; g.lineWidth = 1.2; g.stroke(); g.setLineDash([]); }   // 基準円
     const dot = (p, r, c, f) => { const q = px(p); g.beginPath(); g.arc(q[0], q[1], r, 0, 7); g.fillStyle = f || C.ground; g.fill(); g.strokeStyle = c; g.lineWidth = 2.2; g.stroke(); };
     const e = ent(); if (e) for (const h of handles(e)) if (e.t !== 'line' || e.p.length <= 60) dot(h.p, S.part && S.part.k === 'v' && S.part.i === h.i ? 8 : 6, C.acc, S.part && S.part.k === 'v' && S.part.i === h.i ? C.acc : null);
     if (S.draft) { const p = S.draft.p.concat(S.cur ? [S.cur] : []); path(p); g.strokeStyle = C.acc; g.lineWidth = 3; g.stroke(); S.draft.p.forEach((q, i) => dot(q, i ? 5 : 8, C.acc)); }

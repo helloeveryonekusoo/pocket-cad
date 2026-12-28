@@ -90,7 +90,45 @@ const Kernel = (() => {
     if (e.t === 'ngon') { const R = e.d / 2 / Math.cos(Math.PI / e.n); for (let i = 0; i < e.n; i++) { const a = -Math.PI / 2 - Math.PI / e.n + 2 * Math.PI * i / e.n; v.push([R * Math.cos(a), R * Math.sin(a)]); } }
     return v.map(q => { const s = rot2(q[0], q[1], e.a || 0); return [s[0] + e.x, s[1] + e.y]; });
   }
+  /* ---------- 平歯車（インボリュート歯形） ----------
+     e: m モジュール, z 歯数, pa 圧力角, xs 転位係数, bl バックラッシュ（同じ値の相手と組んだときの合計）, bore 軸穴径
+     歯元は、先端を丸めたラック工具で創成したときの形（歯数が少ないと切り下げも入る） */
+  const inva = a => Math.tan(a) - a;
+  function gearDims(e) {
+    const m = e.m, z = e.z, al = e.pa * DEG, r = m * z / 2, rb = r * Math.cos(al), psi = (Math.PI / 2 + 2 * e.xs * Math.tan(al)) / z - e.bl / (4 * r);
+    const th = R => psi + inva(al) - inva(Math.acos(Math.min(1, rb / R)));          // 半径 R での歯厚の半角
+    let ra = r + m * (1 + e.xs); if (ra * th(ra) < .06 * m) { let lo = Math.max(rb, r - m), hi = ra; for (let i = 0; i < 50; i++) { const c = (lo + hi) / 2; c * th(c) < .06 * m ? hi = c : lo = c; } ra = lo; }   // 歯先がとがる手前で止める
+    return { r, rb, ra, rf: r - m * (1.25 - e.xs), th, al, psi };
+  }
+  function gearHalf(e, segs) {   // 歯みぞの中心から歯先までの半分。[半径, 角度] の列
+    const { r, rb, ra, th, al, psi } = gearDims(e), m = e.m, half = Math.PI / e.z, hf = m * (1.25 - e.xs), w = r * (half - psi), n = Math.max(5, Math.round(segs / 10));
+    const rho = Math.max(1e-3 * m, Math.min(.38 * m, .98 * (w - hf * Math.tan(al)) / (1 / Math.cos(al) - Math.tan(al)))), hc = hf - rho, xc = Math.max(0, w - hc * Math.tan(al) - rho / Math.cos(al));
+    const tro = u => { const l = Math.hypot(u, hc) || 1e-9, x = u + rho * u / l, y = r - hc - rho * hc / l; return [Math.hypot(x, y), Math.atan2(x, y) - (u - xc) / r]; };
+    let end = Math.max(0, hc / Math.tan(al)), cut = hc / Math.sin(al) + rho > r * Math.sin(al);
+    if (cut) { let lo = 0, hi = end; for (let i = 0; i < 60; i++) { const c = (lo + hi) / 2, q = tro(c); q[0] < rb || q[1] > half - th(q[0]) ? lo = c : hi = c; } end = hi; }
+    const lim = q => [q[0], Math.max(0, Math.min(half * .97, q[1]))], root = [], fl = []; for (let i = 0; i <= n; i++) root.push(lim(tro(end * Math.pow(i / n, 1.5))));
+    const Rs = Math.min(ra * .999, Math.max(rb, root[n][0])), t0 = Math.sqrt(Math.max(0, Rs * Rs / rb / rb - 1)), t1 = Math.sqrt(ra * ra / rb / rb - 1);
+    for (let i = 0; i <= n; i++) { const t = t0 + (t1 - t0) * i / n, R = rb * Math.sqrt(1 + t * t); fl.push(lim([R, half - th(R)])); } fl[0] = root[n]; return { root, fl, half };
+  }
+  const gears = new Map();
+  function gearParts(e, segs) {
+    const key = JSON.stringify([e.x, e.y, e.a, e.m, e.z, e.pa, e.xs, e.bl, e.bore, segs]); if (gears.has(key)) return gears.get(key);
+    const { root, fl, half } = gearHalf(e, segs), parts = [], P = (R, a) => { const t = a + (e.a || 0) * DEG; return [e.x + R * Math.cos(t), e.y + R * Math.sin(t)]; };
+    for (let i = 0; i < e.z; i++) {                // 歯 0 の中心が +X を向く
+      const c = 2 * half * i - half, run = (l, s) => l.map(q => P(q[0], c + s * q[1])), rr = run(root, -1).reverse().concat(run(root, 1)), ra = fl[fl.length - 1];
+      const tip = []; for (let k = 0; k <= 2; k++) tip.push(P(ra[0], c + ra[1] + (2 * half - 2 * ra[1]) * k / 2));
+      parts.push({ id: 'r' + i, pts: rr }, { id: 'a' + i, pts: run(fl, 1) }, { id: 't' + i, pts: tip }, { id: 'b' + i, pts: fl.slice().reverse().map(q => P(q[0], c + 2 * half - q[1])) });
+    }
+    if (e.bore > 0) { const pts = []; for (let i = 0; i <= segs; i++) pts.push(P(e.bore / 2, 2 * Math.PI * (i % segs) / segs)); parts.push({ id: 'bore', pts, loop: 1 }); }
+    if (gears.size > 40) gears.clear(); gears.set(key, parts); return parts;
+  }
+  /** かみ合う 2 枚の中心距離（転位も考慮） */
+  function gearDist(a, b) {
+    const al = a.pa * DEG, s = a.z + b.z, v = inva(al) + 2 * (a.xs + b.xs) * Math.tan(al) / s; let lo = 0, hi = 1.4; for (let i = 0; i < 60; i++) { const c = (lo + hi) / 2; inva(c) < v ? lo = c : hi = c; }
+    return a.m * s / 2 * Math.cos(al) / Math.cos(lo);
+  }
   function tess(e, segs = 72) {
+    if (e.t === 'gear') return { closed: true, parts: gearParts(e, segs) };
     if (e.t === 'circ') { const pts = []; for (let i = 0; i < segs; i++) { const a = 2 * Math.PI * i / segs; pts.push([e.x + e.d / 2 * Math.cos(a), e.y + e.d / 2 * Math.sin(a)]); } pts.push(pts[0]); return { closed: true, parts: [{ id: 's0', pts }] }; }
     const v = entVerts(e);
     if (e.t === 'line') return { closed: !!e.closed, parts: polyParts(v, e.b, e.r, e.closed, segs) };
@@ -100,7 +138,7 @@ const Kernel = (() => {
     const loops = [], parts = []; let open = [];
     for (const e of sk.ents) {
       const t = tess(e, segs), pts = [];
-      for (const p of t.parts) { parts.push({ id: e.id + '.' + p.id, pts: p.pts }); for (const q of p.pts) { const l = pts[pts.length - 1]; if (!l || Math.hypot(l[0] - q[0], l[1] - q[1]) > 1e-7) pts.push(q); } }
+      for (const p of t.parts) if (p.loop) { parts.push({ id: e.id + '.' + p.id, pts: p.pts }); loops.push(p.pts.slice()); } else { parts.push({ id: e.id + '.' + p.id, pts: p.pts }); for (const q of p.pts) { const l = pts[pts.length - 1]; if (!l || Math.hypot(l[0] - q[0], l[1] - q[1]) > 1e-7) pts.push(q); } }
       if (pts.length < 2) continue;
       if (t.closed) loops.push(pts); else open.push(pts);
     }
@@ -123,17 +161,22 @@ const Kernel = (() => {
     const pr = profile(sk, segs);
     if (!pr.loops.length) throw Error(sk.ents.length ? '輪郭が閉じていません' : 'スケッチが空です');
     const f = map || (q => q);
+    for (const e of sk.ents) if (e.t === 'gear' && e.bore / 2 >= gearDims(e).rf - .1) throw Error('歯車の軸穴が大きすぎます。歯の根元より小さくしてください');
     const cs = track(new M.CrossSection(pr.loops.map(l => l.map(f)), 'EvenOdd'));
     if (cs.isEmpty() || cs.area() < 1e-9) throw Error('輪郭の面積がありません');
     return { cs, parts: pr.parts.map(p => ({ id: p.id, pts: p.pts.map(f) })) };
   }
   function closest(parts, x, y, nx, ny) {
     let best = 1e18, id = '?', dist = 0; const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
-    for (const p of parts) for (let i = 1; i < p.pts.length; i++) {
+    for (const p of parts) {
+      const B = p.box || (p.box = p.pts.reduce((o, q) => [Math.min(o[0], q[0]), Math.min(o[1], q[1]), Math.max(o[2], q[0]), Math.max(o[3], q[1])], [1e18, 1e18, -1e18, -1e18]));
+      if (Math.hypot(Math.max(0, B[0] - x, x - B[2]), Math.max(0, B[1] - y, y - B[3])) >= best) continue;   // 遠い部分は調べない
+      for (let i = 1; i < p.pts.length; i++) {
       const a = p.pts[i - 1], b = p.pts[i], ex = b[0] - a[0], ey = b[1] - a[1], l = Math.hypot(ex, ey); if (l < 1e-9) continue;
       const t = Math.max(0, Math.min(1, ((x - a[0]) * ex + (y - a[1]) * ey) / l / l));
       const d = Math.hypot(a[0] + ex * t - x, a[1] + ey * t - y), al = Math.abs((ey * nx - ex * ny) / l);
       const s = d + (al > .95 ? 0 : 1e6 * (1 - al)); if (s < best) { best = s; id = p.id; dist = d; }
+      }
     }
     return { id, d: dist };
   }
@@ -461,7 +504,7 @@ const Kernel = (() => {
   }
 
   return {
-    init: async () => { M = await ManifoldLib.default(); }, regen, sweep, stepLM, labelMesh, planeOf, basis, toWorld, toLocal, tess, entVerts, profile, props, trim, faceLoops, stl, rayHits, matchEdge, arcPts, rot2,
+    init: async () => { M = await ManifoldLib.default(); }, regen, sweep, stepLM, labelMesh, planeOf, basis, toWorld, toLocal, tess, gearDims, gearDist, entVerts, profile, props, trim, faceLoops, stl, rayHits, matchEdge, arcPts, rot2,
     v: { add, sub, mul, dot, cross, len, norm, mad }, poolSize: () => pool.size
   };
 })();

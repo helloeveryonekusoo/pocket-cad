@@ -5,7 +5,7 @@
   const PATH = {
     extrude: 'M4 16.500 12 20l8-3.500-8-3.500zM12 13V3.500M8.500 7 12 3.500 15.500 7', revolve: 'M12 2.500v19M15.500 7.500h4v8h-4zM8.500 6.500C5 7 3 9 3 11.500s2.500 5 6 5.300M6.500 14.300l2.700 2.500-2.700 2.400', hole: 'M3 8.500 12 5l9 3.500-9 3.500zM3 8.500V16l9 3.500 9-3.500V8.500M9.500 8.500a2.500 1 0 1 0 5 0 2.500 1 0 1 0-5 0',
     round: 'M4 20V13A9 9 0 0 1 13 4h7M4 20h16V4', chamfer: 'M4 20v-8l8-8h8v16z', pattern: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z', mirror: 'M12 3v18M9 7v10H3zM15 7v10h6z', measure: 'M3 16 16 3l5 5L8 21zM7 12l2 2M10 9l3 3M13 6l2 2',
-    select: 'M6 3v15l4-4 3 6 2.500-1.200-3-5.800H18z', line: 'M5 19 19 5M3 21h4v-4H3zM17 7h4V3h-4z', rect: 'M4 6h16v12H4z', circ: 'M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0', slot: 'M8 7h8a5 5 0 0 1 0 10H8A5 5 0 0 1 8 7z', ngon: 'M12 3.500 19.500 8v8L12 20.500 4.500 16V8z', outline: 'M4 4h16v16H4zM8 8h8v8H8z', x: 'M6 6l12 12M18 6 6 18', plane: 'M3 15 9 6h12l-6 9z'
+    select: 'M6 3v15l4-4 3 6 2.500-1.200-3-5.800H18z', line: 'M5 19 19 5M3 21h4v-4H3zM17 7h4V3h-4z', rect: 'M4 6h16v12H4z', circ: 'M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0', slot: 'M8 7h8a5 5 0 0 1 0 10H8A5 5 0 0 1 8 7z', gear: 'M18.22 10.48 21.51 10.66 21.51 13.34 18.22 13.52 17.47 15.32 19.67 17.77 17.77 19.67 15.32 17.47 13.52 18.22 13.34 21.51 10.66 21.51 10.48 18.22 8.68 17.47 6.23 19.67 4.33 17.77 6.53 15.32 5.78 13.52 2.49 13.34 2.49 10.66 5.78 10.48 6.53 8.68 4.33 6.23 6.23 4.33 8.68 6.53 10.48 5.78 10.66 2.49 13.34 2.49 13.52 5.78 15.32 6.53 17.77 4.33 19.67 6.23 17.47 8.68zM9.4 12a2.6 2.6 0 1 0 5.2 0 2.6 2.6 0 1 0-5.2 0', ngon: 'M12 3.500 19.500 8v8L12 20.500 4.500 16V8z', outline: 'M4 4h16v16H4zM8 8h8v8H8z', x: 'M6 6l12 12M18 6 6 18', plane: 'M3 15 9 6h12l-6 9z'
   };
   const icon = k => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); s.setAttribute('viewBox', '0 0 24 24'); p.setAttribute('d', PATH[k]); s.append(p); return s; };
   const NAMES = { extrude: '押し出し', revolve: '回転', hole: '穴', round: '丸み', chamfer: '面取り', pattern: 'パターン', mirror: 'ミラー' }, PL = { XY: '上面 (XY)', XZ: '正面 (XZ)', YZ: '側面 (YZ)' };
@@ -119,7 +119,7 @@
   function strip() {
     const s = $('strip'); s.hidden = true; if (mode !== 'sketch') return; const S = Sketch.s; let k = [];
     if (S.draft) k = [btn('輪郭を閉じる', () => Sketch.endLine(true), 'pri'), btn('ここで終える', () => Sketch.endLine(false)), btn('1 点戻る', () => Sketch.undo())];
-    else { const e = Sketch.ent(); k = Sketch.fields().map(f => el('label', { class: 'mini' }, f.name, el('button', { onclick: () => pad({ ...f, set: v => { if (!f.any && v < (f.min || 0)) { toast('0 以上の値にしてください'); return; } Sketch.edit(() => f.set(v)); } }) }, fmt(f.v) + (f.u || '')))); k.push(...Sketch.acts().map(([t, fn, c]) => btn(t, fn, c || ''))); if (e && e.t === 'line' && !S.part) k.unshift(el('span', { class: 'note', style: 'align-self:center;flex:none;padding:0 6px' }, '辺や頂点をタップで編集')); }
+    else { const e = Sketch.ent(); k = Sketch.fields().map(f => el('label', { class: 'mini' }, f.name, el('button', { onclick: () => pad({ ...f, set: v => { if (!f.any && v < (f.min || 0)) { toast('0 以上の値にしてください'); return; } Sketch.edit(() => f.set(v)); } }) }, fmt(f.v) + (f.u || '')))); if (e && e.t === 'gear') { const G = K.gearDims(e); k.push(el('span', { class: 'note', style: 'align-self:center;flex:none;padding:0 6px' }, `基準円 Ø${fmt(2 * G.r)}　歯先円 Ø${fmt(2 * G.ra)}`)); } k.push(...Sketch.acts().map(([t, fn, c]) => btn(t, fn, c || ''))); if (e && e.t === 'line' && !S.part) k.unshift(el('span', { class: 'note', style: 'align-self:center;flex:none;padding:0 6px' }, '辺や頂点をタップで編集')); }
     if (k.length) { s.hidden = false; s.replaceChildren(...k); }
   }
 
@@ -290,6 +290,7 @@
 
   /* ---------- サンプル ---------- */
   const D = (p, off = 0) => ({ t: 'datum', p, off }), Fc = (label, n, d) => ({ t: 'face', label, n, d }), ex = o => ({ type: 'extrude', op: 'add', ext: 'one', rev: false, depth: 10, taper: 0, thin: false, thick: 2, floor: 2, ...o }), hole = o => ({ type: 'hole', d: 6.6, kind: 'simple', cd: 11, ch: 6.5, thru: true, depth: 10, tip: true, ...o }), top = 'base/top';
+  const spur = (id, z, bore, x = 0, a = 0, o = {}) => ({ id, t: 'gear', x, y: 0, m: 2, z, pa: 20, bore, bl: .1, xs: 0, a, ...o });
   const SAMPLES = [
     () => ({ ...fresh(), name: '軸受ブラケット', features: [
       ex({ id: 'base', name: 'ベース', plane: D('XY'), sk: { ents: [{ id: 'a', t: 'rect', x: 0, y: 0, w: 96, h: 56, r: 10, a: 0 }] } }),
@@ -312,7 +313,10 @@
       { id: 'rev', type: 'revolve', name: '軸', op: 'add', plane: D('XZ'), axis: 'v', off: 0, angle: 360, sym: false, rev: false, sk: { ents: [{ id: 'a', t: 'line', closed: true, p: [[0, 0], [30, 0], [30, 8], [14, 8], [14, 40], [10, 40], [10, 62], [0, 62]], b: [0, 0, 0, 0, 0, 0, 0, 0], r: [0, 0, 0, 3, 0, 0, 0, 0] }] } },
       hole({ id: 'bolt', name: '取付穴', plane: Fc('rev/rev/a.s2', [0, 0, 1], 8), pos: [{ id: 'a', x: 23, y: 0 }], d: 5.5 }),
       { id: 'pat', type: 'pattern', name: '円形 ×6', target: 'bolt', kind: 'circ', ax1: 'x', n1: 3, d1: 20, two: false, ax2: 'y', n2: 2, d2: 20, ax: 'z', cx: 0, cy: 0, n: 6, ang: 360 },
-      { id: 'cha', type: 'chamfer', name: '軸端の面取り', r: 1.5, edges: [{ pairs: [['rev/rev/a.s5', 'rev/rev/a.s6'].sort().join('|')], mid: [10, 0, 62] }] }] })
+      { id: 'cha', type: 'chamfer', name: '軸端の面取り', r: 1.5, edges: [{ pairs: [['rev/rev/a.s5', 'rev/rev/a.s6'].sort().join('|')], mid: [10, 0, 62] }] }] }),
+    () => ({ ...fresh(), name: '平歯車のペア', color: '#e8b71a', features: [
+      ex({ id: 'gear', name: '歯車 24枚と12枚', plane: D('XY'), depth: 8, sk: { ents: [spur('a', 24, 8), spur('b', 12, 6, 36, 165, { mt: 'a', md: 0 })] } }),
+      ex({ id: 'hub', name: 'ハブ', plane: Fc('gear/top', [0, 0, 1], 8), depth: 6, sk: { ents: [{ id: 'a', t: 'circ', x: 0, y: 0, d: 18 }, { id: 'b', t: 'circ', x: 0, y: 0, d: 8 }] } })] })
   ];
 
   /* ---------- 起動 ---------- */

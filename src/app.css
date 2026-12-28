@@ -110,3 +110,4 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0}dt{color:va
 @media(min-width:1000px){#tree{width:264px;transform:none;visibility:visible}#tree .x{display:none}#bTree{display:none}#dock,#hint{left:264px}#hint{margin-left:10px}#bName{padding-left:14px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(max-width:350px){.ib{width:38px}#bExport{padding:0 10px}#bExport span{display:none}}
+#panel>header{flex:none}
