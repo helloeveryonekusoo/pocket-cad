@@ -1,5 +1,5 @@
 /* 画面と操作の流れ。mode: idle | plane | sketch | feat | measure */
-{
+(() => { // 古い Safari は、ただの { } の中の async 関数から外の変数が見えないので、関数で囲む
   const $ = id => document.getElementById(id), K = Kernel, V = K.v, fmt = Sketch.fmt, uid = Sketch.uid, clone = o => JSON.parse(JSON.stringify(o));
   const el = (tag, attrs = {}, ...kids) => { const n = document.createElement(tag); for (const k in attrs) { const v = attrs[k]; if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else if (v === true) n.setAttribute(k, ''); else if (v !== false && v != null) n.setAttribute(k, v); } n.append(...kids.flat(Infinity).filter(x => x != null && x !== false)); return n; };
   const PATH = {
@@ -326,6 +326,6 @@
   }
   addEventListener('resize', () => { if (steps.length || doc) ui(); }); new MutationObserver(View.theme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', View.theme);
   addEventListener('pagehide', () => { if (dirty) save(true); });
-  const run = h => boot(h || {}).catch(e => { console.error(e); const b = $('boot') || $('toast'); b.hidden = false; b.textContent = '形状エンジンを起動できませんでした。最新の Safari か Chrome で開いてください。'; });
+  const run = h => boot(h || {}).catch(e => { console.error(e); const b = $('boot') || $('toast'); b.hidden = false; b.style.pointerEvents = 'auto'; b.style.userSelect = b.style.webkitUserSelect = 'text'; b.textContent = '起動できませんでした（' + String(e && e.message || e).slice(0, 160) + '）。ページを再読み込みしても直らないときは、この画面を見せてください。'; });
   if (window.claude && claude.hot && claude.hot.ready) claude.hot.ready(run); else run();
-}
+})();

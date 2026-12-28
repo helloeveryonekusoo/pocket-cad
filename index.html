@@ -2071,896 +2071,7 @@ if (typeof module !== "undefined") module.exports = Kernel;
   } };
 })();
 </script>
-<script>{
-  let calc2 = function(s) {
-    let i = 0;
-    s = s.replace(/×/g, "*").replace(/÷/g, "/").replace(/−/g, "-");
-    const num2 = () => {
-      if (s[i] === "-") {
-        i++;
-        return -num2();
-      }
-      const m = /^\d*\.?\d+|^\d+\.?/.exec(s.slice(i));
-      if (!m) throw 0;
-      i += m[0].length;
-      return +m[0];
-    };
-    const term = () => {
-      let a2 = num2();
-      while (s[i] === "*" || s[i] === "/") {
-        const o = s[i++], b = num2();
-        a2 = o === "*" ? a2 * b : a2 / b;
-      }
-      return a2;
-    };
-    let a = term();
-    while (s[i] === "+" || s[i] === "-") {
-      const o = s[i++], b = term();
-      a = o === "+" ? a + b : a - b;
-    }
-    if (i < s.length || !isFinite(a)) throw 0;
-    return Math.round(a * 1e4) / 1e4;
-  }, pad2 = function(f) {
-    P = { f, s: fmt(f.v).replace("-", "\u2212"), fresh: true };
-    const out2 = el("b"), draw = () => {
-      out2.textContent = P.s || "0";
-      out2.className = P.fresh ? "old" : "";
-    };
-    const press = (k) => {
-      if (!P) return;
-      if (k === "OK") {
-        let v;
-        try {
-          v = calc2(P.s || "0");
-        } catch (e) {
-          toast("\u6570\u5024\u3092\u78BA\u8A8D\u3057\u3066\u304F\u3060\u3055\u3044");
-          return;
-        }
-        closePad();
-        f.set(v);
-        return;
-      }
-      if (k === "\u232B") P.s = P.fresh ? "" : P.s.slice(0, -1);
-      else if (k === "C") P.s = "";
-      else if (k === "\xB1") P.s = P.s[0] === "\u2212" ? P.s.slice(1) : "\u2212" + P.s;
-      else if ("+\u2212\xD7\xF7".includes(k)) {
-        if (P.s || k === "\u2212") P.s += k;
-      } else P.s = (P.fresh ? "" : P.s) + k;
-      P.fresh = false;
-      draw();
-    };
-    P.press = press;
-    $("pad").replaceChildren(el("output", {}, el("span", {}, f.name + (f.u === void 0 ? "\uFF08mm\uFF09" : f.u ? "\uFF08".concat(f.u, "\uFF09") : "")), out2), el("div", { class: "k" }, ["7", "8", "9", "\u232B", "4", "5", "6", "\xD7", "1", "2", "3", "\xF7", "\xB1", "0", ".", "\u2212", "C", "+", "\u9589\u3058\u308B", "OK"].map((k) => el("button", { class: k === "OK" ? "ok" : /\d|\./.test(k) ? "" : "op", style: k === "\u9589\u3058\u308B" ? "font-size:16px" : null, onclick: () => k === "\u9589\u3058\u308B" ? closePad() : press(k) }, k))));
-    draw();
-    $("pad").hidden = false;
-  }, sheet2 = function(title, ...kids) {
-    closePad();
-    $("sheet").replaceChildren(el("header", {}, el("h2", {}, title), el("button", { class: "ib", "aria-label": "\u9589\u3058\u308B", onclick: closeSheet2 }, icon("x"))), el("div", { class: "col" }, kids));
-    $("sheet").hidden = $("shade").hidden = false;
-    $("sheet").scrollTop = 0;
-    $("sheet").className = $("shade").className = "";
-  }, closeSheet2 = function() {
-    const low = $("sheet").className === "low";
-    $("sheet").hidden = $("shade").hidden = true;
-    if (low) {
-      insets2();
-      View.fit();
-    }
-  }, commit2 = function(features) {
-    hist.push(JSON.stringify(doc.features));
-    if (hist.length > 100) hist.shift();
-    redo = [];
-    doc.features = features;
-    save2();
-    rebuild2();
-  }, rebuild2 = function() {
-    steps = K.regen(doc.features);
-    K.sweep();
-    sel = null;
-    show2(last());
-    ui2();
-  }, time2 = function(back) {
-    if (mode === "sketch") {
-      Sketch.undo(back);
-      return;
-    }
-    if (mode !== "idle") return;
-    const a = back ? hist : redo, b = back ? redo : hist;
-    if (!a.length) return;
-    b.push(JSON.stringify(doc.features));
-    doc.features = JSON.parse(a.pop());
-    save2();
-    rebuild2();
-  }, save2 = function(now) {
-    dirty = true;
-    const go = () => {
-      let thumb = "";
-      if (mode === "idle") try {
-        thumb = View.snapshot(112) || "";
-      } catch (e) {
-      }
-      else {
-        const o = Store.get(doc.id);
-        thumb = o ? o.thumb : "";
-      }
-      const ok = Store.put({ id: doc.id, name: doc.name, updated: Date.now(), body: JSON.stringify(doc), thumb });
-      Store.LS.set("pcad.cur", doc.id);
-      dirty = false;
-      status2();
-      if (!ok) toast("\u7AEF\u672B\u306E\u4FDD\u5B58\u9818\u57DF\u304C\u4F7F\u3048\u307E\u305B\u3093\u3002\u66F8\u304D\u51FA\u3057\u3067\u30D5\u30A1\u30A4\u30EB\u306B\u6B8B\u3057\u3066\u304F\u3060\u3055\u3044", 5e3);
-      return ok;
-    };
-    clearTimeout(st1);
-    if (now) return go();
-    st1 = setTimeout(go, 700);
-    status2();
-  }, status2 = function() {
-    $("name").textContent = doc.name;
-    $("saved").textContent = dirty ? "\u4FDD\u5B58\u3057\u3066\u3044\u307E\u3059\u2026" : Store.get(doc.id) ? Store.text() : "\u672A\u4FDD\u5B58\uFF08\u7DE8\u96C6\u3059\u308B\u3068\u81EA\u52D5\u4FDD\u5B58\uFF09";
-  }, load2 = function(d, sample) {
-    if (!d || !Array.isArray(d.features)) throw Error("\u30E2\u30C7\u30EB\u3092\u8AAD\u307F\u8FBC\u3081\u307E\u305B\u3093");
-    doc = d;
-    doc.color = /^#[\da-f]{6}$/i.test(doc.color) ? doc.color : COLORS[0];
-    hist = [];
-    redo = [];
-    mode = "idle";
-    draft = null;
-    base = null;
-    openRow = null;
-    view.sec = false;
-    dirty = false;
-    View.setColor(doc.color);
-    rebuild2();
-    View.fit(View.isoQ(), null, 1);
-    if (!sample) Store.LS.set("pcad.cur", doc.id);
-  }, show2 = function(st) {
-    shown = st;
-    const s = st && st.solid;
-    let lm = s ? K.stepLM(st) : null;
-    if (s && view.sec && mode === "idle") {
-      const n = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }[view.ax], sg = view.ax === "z" !== view.flip ? -1 : 1;
-      const t = K.trim(s, V.mul(n, sg), view.off * sg);
-      lm = t.isEmpty() ? null : K.labelMesh(t);
-    }
-    View.setBody(lm);
-    View.setGrid(view.grid && mode !== "sketch", s ? Math.max(100, ...K.props(s).max.map(Math.abs), ...K.props(s).min.map(Math.abs)) * 1.15 : 100);
-    View.look(mode === "sketch" ? "ghost" : view.style);
-    hilite2();
-  }, flood2 = function(lm, tri, planar) {
-    const out2 = [tri], seen = new Set(out2), n = lm.nrm(tri);
-    for (let i = 0; i < out2.length; i++) for (let k = 0; k < 3; k++) {
-      const t = out2[i], o = lm.he.get(lm.T[t * 3 + (k + 1) % 3] * lm.K + lm.T[t * 3 + k]);
-      if (o === void 0 || seen.has(o) || lm.lab[o] !== lm.lab[tri] || planar && V.dot(lm.nrm(o), n) < 0.9999) continue;
-      seen.add(o);
-      out2.push(o);
-    }
-    return out2;
-  }, faceInfo2 = function(lm, h) {
-    const tris = flood2(lm, h.tri), n = lm.nrm(h.tri), planar = tris.every((t) => lm.area[t] < 1e-7 || V.dot(lm.nrm(t), n) > 0.9999), area = tris.reduce((a, t) => a + lm.area[t], 0);
-    return { kind: "face", tris, n, planar, area, label: lm.labels[h.label], d: V.dot(n, lm.pos(lm.T[h.tri * 3])), p: h.p, lm };
-  }, hilite2 = function() {
-    View.setHi(sel && sel.kind === "face" && sel.lm === View.lm ? sel.tris : null);
-  }, insets2 = function() {
-    const t = $("tree").getBoundingClientRect(), wide = innerWidth >= 1e3, p = $("panel"), W = View.size[0];
-    View.inset.l = wide ? t.width : 0;
-    const b = p.hidden ? 0 : p.offsetHeight, side = innerWidth >= 760;
-    View.inset.r = !p.hidden && side ? 352 : 0;
-    View.inset.b = !p.hidden && !side ? b : 0;
-    View.inset.t = 0;
-    if ($("sheet").className === "low" && !$("sheet").hidden) {
-      if (side) View.inset.r = 352;
-      else View.inset.b = W ? View.size[1] * 0.4 : 0;
-    }
-    if (W - View.inset.l - View.inset.r < 160) View.inset.l = View.inset.r = 0;
-    View.inv();
-  }, ui2 = function() {
-    status2();
-    $("bUndo").disabled = mode === "sketch" ? !(Sketch.s && (Sketch.s.undo.length || Sketch.s.draft)) : mode !== "idle" || !hist.length;
-    $("bRedo").disabled = mode === "sketch" ? !(Sketch.s && Sketch.s.redo.length) : mode !== "idle" || !redo.length;
-    for (const b of ["bName", "bView", "bExport", "bTree"]) $(b).disabled = mode !== "idle";
-    if (mode !== "idle") $("tree").classList.remove("on");
-    tools2();
-    tree2();
-    chip2();
-    strip2();
-    panel2();
-    insets2();
-    hilite2();
-  }, tools2 = function() {
-    const T = $("tools"), has = last() && last().solid;
-    T.hidden = mode === "feat" && innerWidth < 760;
-    const x = T.scrollLeft;
-    let k = [];
-    if (mode === "idle") k = [...["extrude", "revolve", "hole", "round", "chamfer", "pattern", "mirror"].map((t, i) => tb(t, NAMES[t], () => begin2(t), { dis: i > 1 && !has })), tb("measure", "\u8A08\u6E2C", () => {
-      mode = "measure";
-      meas = [];
-      sel = null;
-      hint("\u6E2C\u308A\u305F\u3044\u70B9\u30FB\u5186\u30FB\u9762\u3092 2 \u3064\u30BF\u30C3\u30D7");
-      ui2();
-    }, { dis: !has })];
-    if (mode === "plane") k = [tx("\u3084\u3081\u308B", cancelPlane2), ...Object.keys(PL).map((p) => tb("plane", PL[p].split(" ")[0], () => pickPlane2({ t: "datum", p, off: planeOff }))), tx("\u305A\u3089\u3057 ".concat(fmt(planeOff), " mm"), () => pad2({ name: "\u57FA\u6E96\u9762\u304B\u3089\u306E\u305A\u3089\u3057", v: planeOff, set: (v) => {
-      planeOff = v;
-      ui2();
-    } }))];
-    if (mode === "sketch") {
-      const s = Sketch.s;
-      k = [tx("\u3084\u3081\u308B", cancelSketch2), ...Sketch.TOOLS.map(([t, n]) => tb(t, n, () => Sketch.setTool(t), { on: s.tool === t })), s.faceTris && tb("outline", "\u9762\u306E\u8F2A\u90ED", Sketch.outline), tx("\u5B8C\u4E86", doneSketch2, "go")].filter(Boolean);
-    }
-    if (mode === "measure") k = [tx("\u30AF\u30EA\u30A2", () => {
-      meas = [];
-      ui2();
-    }), tx("\u8A08\u6E2C\u3092\u7D42\u3048\u308B", () => {
-      mode = "idle";
-      meas = [];
-      hint();
-      ui2();
-    }, "go")];
-    T.replaceChildren(...k);
-    if (toolKey === mode) T.scrollLeft = x;
-    else T.scrollLeft = 0;
-    toolKey = mode;
-    if (mode === "feat" && innerWidth >= 760) T.append(tx("\u8A2D\u5B9A\u30D1\u30CD\u30EB\u3067\u5BF8\u6CD5\u3092\u6C7A\u3081\u3066\u304F\u3060\u3055\u3044", () => {
-    }, "txt", { dis: true }));
-  }, tree2 = function() {
-    const T = $("tree"), y = T.scrollTop;
-    const rows = doc.features.map((f, i) => {
-      const s = steps[i] || {}, open = openRow === f.id && mode === "idle", out2 = [el("button", { class: "row" + (open ? " sel" : "") + (f.off_ ? " off" : ""), onclick: () => {
-        if (mode !== "idle") return;
-        openRow = open ? null : f.id;
-        ui2();
-      } }, icon(f.type), el("span", {}, f.name), el("em", {}, brief(f)))];
-      if (s.err || s.warn) out2.push(el("p", { class: "err" + (s.err ? "" : " w") }, s.err || s.warn));
-      if (open) out2.push(el("div", { class: "ops" }, btn("\u5BF8\u6CD5\u3092\u7DE8\u96C6", () => editFeat2(i), "pri"), f.sk && btn("\u30B9\u30B1\u30C3\u30C1", () => {
-        editFeat2(i);
-        enterSketch2(false);
-      }), btn(f.off_ ? "\u6709\u52B9\u306B\u3059\u308B" : "\u7121\u52B9\u306B\u3059\u308B", () => mut(i, (x) => {
-        x.off_ = !x.off_;
-      })), btn("\u540D\u524D", () => rename2(f.name, (n) => mut(i, (x) => {
-        x.name = n;
-      }))), btn("\u4E0A\u3078", () => swap(i, -1)), btn("\u4E0B\u3078", () => swap(i, 1)), btn("\u524A\u9664", () => {
-        const a = clone(doc.features);
-        a.splice(i, 1);
-        openRow = null;
-        commit2(a);
-        toast("\u300C".concat(f.name, "\u300D\u3092\u524A\u9664\u3057\u307E\u3057\u305F\uFF08\u5143\u306B\u623B\u305B\u307E\u3059\uFF09"));
-      }, "bad")));
-      return out2;
-    }).flat();
-    T.replaceChildren(el("header", {}, el("h2", {}, "\u30E2\u30C7\u30EB\u30C4\u30EA\u30FC"), el("button", { class: "ib x", "aria-label": "\u9589\u3058\u308B", onclick: () => T.classList.remove("on") }, icon("x"))), ...rows.length ? rows : [el("p", { class: "none" }, "\u307E\u3060\u5F62\u72B6\u304C\u3042\u308A\u307E\u305B\u3093\u3002\u4E0B\u306E\u300C\u62BC\u3057\u51FA\u3057\u300D\u304B\u3089\u59CB\u3081\u3066\u304F\u3060\u3055\u3044\u3002")]);
-    T.scrollTop = y;
-  }, rename2 = function(v, fn) {
-    const i = el("input", { type: "text", id: "fName", value: v, maxlength: 60 }), go = () => {
-      const n = i.value.trim();
-      if (!n) return;
-      closeSheet2();
-      fn(n);
-    };
-    i.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" && !e.isComposing) go();
-    });
-    sheet2("\u540D\u524D\u3092\u5909\u66F4", i, btn("\u5909\u66F4\u3059\u308B", go, "pri big"));
-    i.focus();
-    i.select();
-  }, chip2 = function() {
-    const c = $("chip");
-    c.hidden = true;
-    if (mode === "measure") {
-      const t = measText2();
-      if (!t) return;
-      c.hidden = false;
-      c.replaceChildren(el("p", { style: "margin:0 4px" }, ...t));
-      return;
-    }
-    if (mode !== "idle" || !sel) return;
-    c.hidden = false;
-    const own = sel.kind === "face" ? sel.label.split("/")[0] : null, i = doc.features.findIndex((f) => f.id === own), k = [];
-    if (sel.kind === "face") {
-      c.replaceChildren(el("p", {}, sel.planar ? "\u5E73\u9762  " : "\u66F2\u9762  ", el("b", {}, fmt(sel.area)), " mm\xB2"));
-      if (sel.planar) k.push(btn("\u62BC\u3057\u51FA\u3057", () => begin2("extrude"), "pri"), btn("\u7A74", () => begin2("hole")), btn("\u6B63\u9762\u304B\u3089\u898B\u308B", () => {
-        const b = K.basis(sel.n, 0);
-        View.fit(View.frameQ(b.u, b.v, b.n));
-      }));
-      if (i >= 0) k.push(btn("\u300C".concat(doc.features[i].name, "\u300D\u3092\u7DE8\u96C6"), () => editFeat2(i)));
-    } else {
-      const q = sel.ch.circ;
-      c.replaceChildren(el("p", {}, ...q ? [q.full ? "\u5186  " : "\u5186\u5F27  ", el("b", {}, q.full ? "\xD8" + fmt(2 * q.r) : "R" + fmt(q.r)), " \u9577\u3055 ".concat(fmt(sel.ch.len), " mm")] : ["\u30A8\u30C3\u30B8  ", el("b", {}, fmt(sel.ch.len)), " mm"]));
-      k.push(btn("\u4E38\u307F", () => begin2("round"), "pri"), btn("\u9762\u53D6\u308A", () => begin2("chamfer")));
-    }
-    c.append(el("div", {}, k));
-  }, strip2 = function() {
-    const s = $("strip");
-    s.hidden = true;
-    if (mode !== "sketch") return;
-    const S = Sketch.s;
-    let k = [];
-    if (S.draft) k = [btn("\u8F2A\u90ED\u3092\u9589\u3058\u308B", () => Sketch.endLine(true), "pri"), btn("\u3053\u3053\u3067\u7D42\u3048\u308B", () => Sketch.endLine(false)), btn("1 \u70B9\u623B\u308B", () => Sketch.undo())];
-    else {
-      const e = Sketch.ent();
-      k = Sketch.fields().map((f) => el("label", { class: "mini" }, f.name, el("button", { onclick: () => pad2({ ...f, set: (v) => {
-        if (!f.any && v < (f.min || 0)) {
-          toast("0 \u4EE5\u4E0A\u306E\u5024\u306B\u3057\u3066\u304F\u3060\u3055\u3044");
-          return;
-        }
-        Sketch.edit(() => f.set(v));
-      } }) }, fmt(f.v) + (f.u || ""))));
-      k.push(...Sketch.acts().map(([t, fn, c]) => btn(t, fn, c || "")));
-      if (e && e.t === "line" && !S.part) k.unshift(el("span", { class: "note", style: "align-self:center;flex:none;padding:0 6px" }, "\u8FBA\u3084\u9802\u70B9\u3092\u30BF\u30C3\u30D7\u3067\u7DE8\u96C6"));
-    }
-    if (k.length) {
-      s.hidden = false;
-      s.replaceChildren(...k);
-    }
-  }, panel2 = function() {
-    const p = $("panel");
-    if (mode !== "feat") {
-      p.hidden = true;
-      return;
-    }
-    const y = p.querySelector(".in") ? p.querySelector(".in").scrollTop : 0, d = draft, N = (n, k, o) => num(n, d[k], (v) => set(k, v), o), st = steps[idx] || {}, cut = d.op === "cut", q = [];
-    const face = d.plane && (d.plane.t === "face" ? "\u9078\u629E\u3057\u305F\u9762" : PL[d.plane.p]);
-    if (d.type === "extrude") {
-      q.push(seg([["add", "\u8FFD\u52A0"], ["cut", "\u9664\u53BB"]], d.op, (v) => {
-        d.op = v;
-        if (v === "add" && d.ext.startsWith("thru")) d.ext = "one";
-        if (isNew && d.plane.t === "face") d.rev = v === "cut";
-        preview2();
-      }), seg([["one", "\u7247\u5074"], ["sym", "\u4E21\u5074\u5747\u7B49"], ...cut ? [["thru", "\u8CAB\u901A"], ["thru2", "\u4E21\u5074\u8CAB\u901A"]] : []], d.ext, (v) => set("ext", v)));
-      if (!d.ext.startsWith("thru")) q.push(N("\u6DF1\u3055", "depth", { min: 0.01 }));
-      if (d.ext === "one" || d.ext === "thru") q.push(sw("\u5411\u304D\u3092\u53CD\u8EE2", d.rev, (v) => set("rev", v)));
-      if (!d.thin) q.push(N("\u52FE\u914D", "taper", { u: "\xB0", min: -60 }));
-      q.push(sw("\u8584\u8089\uFF08\u4E2D\u7A7A\uFF09\u306B\u3059\u308B", d.thin, (v) => set("thin", v)));
-      if (d.thin) q.push(N("\u8089\u539A", "thick", { min: 0.1, st: 0.5 }), !cut && N("\u5E95\u306E\u539A\u307F", "floor", { min: 0, st: 0.5 }));
-    }
-    if (d.type === "revolve") q.push(seg([["add", "\u8FFD\u52A0"], ["cut", "\u9664\u53BB"]], d.op, (v) => set("op", v)), seg([["v", "\u7E26\u8EF8"], ["h", "\u6A2A\u8EF8"]], d.axis, (v) => set("axis", v), "\u56DE\u8EE2\u8EF8"), N("\u8EF8\u306E\u4F4D\u7F6E", "off"), N("\u89D2\u5EA6", "angle", { u: "\xB0", min: 1, st: 15 }), ...d.angle < 360 ? [sw("\u4E21\u5074\u306B\u5747\u7B49", d.sym, (v) => set("sym", v)), sw("\u5411\u304D\u3092\u53CD\u8EE2", d.rev, (v) => set("rev", v))] : []);
-    if (d.sk) q.push(el("div", { class: "wrap" }, btn("\u30B9\u30B1\u30C3\u30C1\u3092\u7DE8\u96C6", () => enterSketch2(false)), btn("\u9762: ".concat(face), () => choosePlane2((r) => {
-      d.plane = r;
-      mode = "feat";
-      hint();
-      preview2();
-    }))), num("\u9762\u304B\u3089\u306E\u305A\u3089\u3057", d.plane.off || 0, (v) => {
-      d.plane.off = v;
-      preview2();
-    }));
-    if (d.type === "hole") {
-      const c = { M3: [3.4, 6.5, 3.3, 6.6], M4: [4.5, 8, 4.4, 8.8], M5: [5.5, 9.5, 5.4, 10.8], M6: [6.6, 11, 6.5, 13], M8: [9, 14, 8.6, 17.2], M10: [11, 17.5, 10.8, 21.6] };
-      q.push(el("div", { class: "wrap" }, Object.keys(c).map((m) => btn(m, () => {
-        const x = c[m];
-        d.d = x[0];
-        d.cd = d.kind === "cs" ? x[3] : x[1];
-        d.ch = x[2];
-        preview2();
-      }))), el("p", { class: "note" }, "M3\u301CM10 \u306F\u306D\u3058\u3092\u901A\u3059\u7A74\u306E\u5BF8\u6CD5\u3067\u3059\u3002"), seg([["simple", "\u5358\u7D14"], ["cb", "\u30B6\u30B0\u30EA"], ["cs", "\u76BF"]], d.kind, (v) => {
-        d.kind = v;
-        if (v !== "simple" && d.cd <= d.d) d.cd = d.d * (v === "cs" ? 2 : 1.7);
-        preview2();
-      }), N("\u7A74\u5F84", "d", { min: 0.1, st: 0.5 }));
-      if (d.kind !== "simple") q.push(N(d.kind === "cb" ? "\u30B6\u30B0\u30EA\u5F84" : "\u76BF\u5F84\uFF0890\xB0\uFF09", "cd", { min: 0.1, st: 0.5 }));
-      if (d.kind === "cb") q.push(N("\u30B6\u30B0\u30EA\u6DF1\u3055", "ch", { min: 0.1, st: 0.5 }));
-      q.push(sw("\u8CAB\u901A", d.thru, (v) => set("thru", v)));
-      if (!d.thru) q.push(N("\u6DF1\u3055", "depth", { min: 0.1 }), sw("\u5148\u7AEF\u3092\u5186\u3059\u3044\u306B\uFF08118\xB0\uFF09", d.tip, (v) => set("tip", v)));
-      if (d.pos.length) {
-        const o = d.pos[selPos = Math.min(selPos, d.pos.length - 1)];
-        q.push(el("div", { class: "wrap" }, d.pos.map((_, i) => btn("\u7A74 " + (i + 1), () => {
-          selPos = i;
-          ui2();
-        }, i === selPos ? "pri" : ""))), num("\u4F4D\u7F6E X", o.x, (v) => {
-          o.x = v;
-          preview2();
-        }), num("\u4F4D\u7F6E Y", o.y, (v) => {
-          o.y = v;
-          preview2();
-        }), btn("\u3053\u306E\u7A74\u3092\u6D88\u3059", () => {
-          d.pos.splice(selPos, 1);
-          selPos = 0;
-          preview2();
-        }, "bad"));
-      }
-    }
-    if (d.type === "round" || d.type === "chamfer") q.push(N(d.type === "round" ? "\u534A\u5F84" : "\u9762\u53D6\u308A\u5E45", "r", { min: 0.05, st: 0.5 }), el("p", { class: "note" }, d.edges.length ? "".concat(d.edges.length, " \u672C\u306E\u30A8\u30C3\u30B8\u3092\u9078\u629E\u4E2D\u3002\u30BF\u30C3\u30D7\u3067\u8FFD\u52A0\u30FB\u89E3\u9664\u3001\u9762\u306E\u30BF\u30C3\u30D7\u3067\u5468\u56F2\u3092\u307E\u3068\u3081\u3066\u9078\u3079\u307E\u3059\u3002") : "\u30A8\u30C3\u30B8\u3092\u30BF\u30C3\u30D7\u3057\u3066\u9078\u3073\u307E\u3059\u3002\u9762\u3092\u30BF\u30C3\u30D7\u3059\u308B\u3068\u5468\u56F2\u3092\u307E\u3068\u3081\u3066\u9078\u3079\u307E\u3059\u3002"), d.edges.length ? btn("\u9078\u629E\u3092\u3059\u3079\u3066\u89E3\u9664", () => set("edges", [])) : null);
-    if (d.type === "pattern" || d.type === "mirror") {
-      const s = el("select", { id: "fTarget", "aria-label": "\u5BFE\u8C61" }, d.type === "mirror" && el("option", { value: "all" }, "\u5F62\u72B6\u5168\u4F53"), doc.features.slice(0, idx).filter((f) => !["round", "chamfer"].includes(f.type) && !(f.type === "mirror" && f.target === "all")).map((f) => el("option", { value: f.id }, f.name)));
-      s.value = d.target;
-      s.addEventListener("change", () => set("target", s.value));
-      q.push(el("div", { class: "f" }, el("span", {}, "\u5BFE\u8C61"), s));
-      const xyz = [["x", "X"], ["y", "Y"], ["z", "Z"]];
-      if (d.type === "mirror") q.push(seg([["YZ", "\u5DE6\u53F3"], ["XZ", "\u524D\u5F8C"], ["XY", "\u4E0A\u4E0B"]], d.plane, (v) => set("plane", v), "\u53CD\u8EE2"), N("\u53CD\u8EE2\u9762\u306E\u4F4D\u7F6E", "off"));
-      else {
-        q.push(seg([["lin", "\u76F4\u7DDA"], ["circ", "\u5186\u5F62"]], d.kind, (v) => set("kind", v)));
-        if (d.kind === "lin") {
-          q.push(seg(xyz, d.ax1, (v) => set("ax1", v), "\u65B9\u5411 1"), N("\u500B\u6570", "n1", { min: 1, u: "\u500B", int: 1 }), N("\u9593\u9694", "d1"), sw("2 \u65B9\u5411\u306B\u4E26\u3079\u308B", d.two, (v) => set("two", v)));
-          if (d.two) q.push(seg(xyz, d.ax2, (v) => set("ax2", v), "\u65B9\u5411 2"), N("\u500B\u6570", "n2", { min: 1, u: "\u500B", int: 1 }), N("\u9593\u9694", "d2"));
-        } else {
-          const c = { z: ["X", "Y"], x: ["Y", "Z"], y: ["X", "Z"] }[d.ax];
-          q.push(seg(xyz, d.ax, (v) => set("ax", v), "\u56DE\u8EE2\u8EF8"), N("\u500B\u6570", "n", { min: 2, u: "\u500B", int: 1 }), N("\u5168\u4F53\u306E\u89D2\u5EA6", "ang", { u: "\xB0", st: 15 }), N("\u4E2D\u5FC3 " + c[0], "cx"), N("\u4E2D\u5FC3 " + c[1], "cy"));
-        }
-      }
-    }
-    p.hidden = false;
-    p.replaceChildren(el("header", {}, el("h2", {}, draft.name), btn("\u53D6\u6D88", cancelFeat2), btn("\u5B8C\u4E86", okFeat2, "pri")), ...st.err || st.warn ? [el("p", { class: "msg" }, st.err || st.warn)] : [], el("div", { class: "in" }, q.filter(Boolean)));
-    p.querySelector(".in").scrollTop = y;
-  }, begin2 = function(type) {
-    closePad();
-    const s = sel, f = { id: uid(), type, name: autoName(type) };
-    isNew = true;
-    idx = doc.features.length;
-    openRow = null;
-    draft = f;
-    base = last() || null;
-    if (type === "extrude") Object.assign(f, { op: "add", ext: "one", rev: false, depth: 10, taper: 0, thin: false, thick: 2, floor: 2, sk: { ents: [] } });
-    if (type === "revolve") Object.assign(f, { op: "add", axis: "v", off: 0, angle: 360, sym: false, rev: false, sk: { ents: [] } });
-    if (f.sk) {
-      const go = (r) => {
-        f.plane = r;
-        enterSketch2(true);
-      };
-      if (s && s.kind === "face" && s.planar) go(faceRef(s));
-      else choosePlane2(go);
-      return;
-    }
-    if (type === "hole") {
-      Object.assign(f, { pos: [], d: 6.6, kind: "simple", cd: 11, ch: 6.5, thru: true, depth: 10, tip: true });
-      selPos = 0;
-      if (s && s.kind === "face" && s.planar) {
-        f.plane = faceRef(s);
-        f.pos.push({ id: uid(), ...holeSnap2(s.p, K.planeOf(f.plane, null)) });
-      }
-      hint("\u9762\u3092\u30BF\u30C3\u30D7\u3057\u3066\u7A74\u3092\u8FFD\u52A0\u3002\u4E38\u3092\u30C9\u30E9\u30C3\u30B0\u3067\u79FB\u52D5");
-    }
-    if (type === "round" || type === "chamfer") {
-      Object.assign(f, { r: 2, edges: s && s.kind === "edge" ? [edgeRef(s.ch)] : [] });
-      hint("\u4E38\u3081\u305F\u3044\u30A8\u30C3\u30B8\u3092\u30BF\u30C3\u30D7");
-      if (type === "chamfer") hint("\u9762\u53D6\u308A\u3059\u308B\u30A8\u30C3\u30B8\u3092\u30BF\u30C3\u30D7");
-    }
-    if (type === "pattern" || type === "mirror") {
-      const own = s && s.kind === "face" && s.label.split("/")[0], c = doc.features.filter((x) => ["extrude", "revolve", "hole", "pattern"].includes(x.type)), t = (c.find((x) => x.id === own) || c[c.length - 1] || {}).id;
-      Object.assign(f, type === "pattern" ? { target: t, kind: "lin", ax1: "x", n1: 3, d1: 20, two: false, ax2: "y", n2: 2, d2: 20, ax: "z", cx: 0, cy: 0, n: 6, ang: 360 } : { target: "all", plane: "YZ", off: 0 });
-    }
-    sel = null;
-    mode = "feat";
-    preview2();
-  }, editFeat2 = function(i) {
-    closePad();
-    isNew = false;
-    idx = i;
-    draft = clone(doc.features[i]);
-    draft.off_ = false;
-    base = steps[i - 1] || null;
-    sel = null;
-    mode = "feat";
-    selPos = 0;
-    $("tree").classList.remove("on");
-    if (draft.type === "hole") hint("\u9762\u3092\u30BF\u30C3\u30D7\u3057\u3066\u7A74\u3092\u8FFD\u52A0\u3002\u4E38\u3092\u30C9\u30E9\u30C3\u30B0\u3067\u79FB\u52D5");
-    preview2();
-  }, preview2 = function() {
-    steps = K.regen([...doc.features.slice(0, idx), draft]);
-    K.sweep();
-    base = steps[idx - 1] || null;
-    show2(steps[idx]);
-    ui2();
-  }, okFeat2 = function() {
-    const st = steps[idx];
-    if (st.err) {
-      toast(st.err);
-      return;
-    }
-    const a = clone(doc.features);
-    if (isNew) a.splice(idx, 0, draft);
-    else a[idx] = draft;
-    draft = null;
-    mode = "idle";
-    hint();
-    closePad();
-    commit2(a);
-    const n = steps.filter((s) => s.err).length;
-    if (n) toast("\u5F8C\u308D\u306E ".concat(n, " \u500B\u306E\u30D5\u30A3\u30FC\u30C1\u30E3\u30FC\u3092\u518D\u8A08\u7B97\u3067\u304D\u307E\u305B\u3093\u3002\u30E2\u30C7\u30EB\u30C4\u30EA\u30FC\u3092\u78BA\u8A8D\u3057\u3066\u304F\u3060\u3055\u3044"), 4500);
-  }, cancelFeat2 = function() {
-    draft = null;
-    mode = "idle";
-    hint();
-    closePad();
-    rebuild2();
-  }, choosePlane2 = function(fn) {
-    planeBack = mode === "feat" ? "feat" : null;
-    onPick = fn;
-    planeOff = 0;
-    mode = "plane";
-    sel = null;
-    show2(planeBack ? base : last());
-    hint("\u30B9\u30B1\u30C3\u30C1\u3059\u308B\u9762\u3092\u30BF\u30C3\u30D7");
-    ui2();
-    if (!(last() && last().solid)) View.fit(null, planeQuads().flatMap((q) => q.q));
-  }, pickPlane2 = function(r) {
-    const f = onPick;
-    onPick = null;
-    hint();
-    f(r);
-  }, cancelPlane2 = function() {
-    hint();
-    onPick = null;
-    closePad();
-    if (planeBack) {
-      mode = "feat";
-      preview2();
-    } else cancelFeat2();
-  }, enterSketch2 = function(first) {
-    skNew = first;
-    closePad();
-    steps = K.regen(doc.features.slice(0, idx));
-    base = steps[idx - 1] || null;
-    const lm = base && base.solid ? K.stepLM(base) : null, pl = K.planeOf(draft.plane, draft.plane.t === "face" ? lm : null);
-    let tris = null;
-    if (lm && draft.plane.t === "face") {
-      const i = lm.labels.indexOf(draft.plane.label);
-      let b = -1;
-      for (let t = 0; t < lm.nt; t++) if (lm.lab[t] === i && V.dot(lm.nrm(t), pl.n) > 0.999 && (b < 0 || lm.area[t] > lm.area[b])) b = t;
-      if (b >= 0) tris = flood2(lm, b, true);
-    }
-    mode = "sketch";
-    sel = null;
-    show2(base);
-    Sketch.open(draft.sk.ents, pl, lm, tris, { change: () => {
-      if (Sketch.s && Sketch.s.ents.length) hint();
-      else if (Sketch.s && Sketch.s.tool === "line") hint("\u70B9\u3092\u9806\u306B\u30BF\u30C3\u30D7\u3002\u59CB\u70B9\u306B\u623B\u308B\u3068\u9589\u3058\u307E\u3059");
-      ui2();
-      View.inv();
-    }, live: () => {
-      strip2();
-      View.inv();
-    }, axis: () => draft.type === "revolve" ? { h: draft.axis === "h", off: +draft.off || 0 } : null, edit: (l) => pad2({ name: l.name, v: l.v, set: (v) => {
-      if (!(v > 0)) {
-        toast("0 \u3088\u308A\u5927\u304D\u3044\u5024\u306B\u3057\u3066\u304F\u3060\u3055\u3044");
-        return;
-      }
-      Sketch.edit(() => l.set(v));
-    } }) });
-    hint(!draft.sk.ents.length ? draft.type === "revolve" ? "\u56DE\u8EE2\u8EF8\uFF08\u4E00\u70B9\u9396\u7DDA\uFF09\u306E\u7247\u5074\u306B\u65AD\u9762\u3092\u63CF\u304F" : "\u30C9\u30E9\u30C3\u30B0\u3057\u3066\u56F3\u5F62\u3092\u63CF\u304F\u3002\u5BF8\u6CD5\u306F\u30BF\u30C3\u30D7\u3067\u5909\u66F4" : null);
-    const pts2 = [];
-    if (tris) for (const t of tris) for (let k = 0; k < 3; k++) pts2.push(lm.pos(lm.T[t * 3 + k]));
-    for (const e of draft.sk.ents) for (const q of K.tess(e, 24).parts) for (const p of q.pts) pts2.push(K.toWorld(pl, p[0], p[1]));
-    pts2.push(pl.o);
-    if (pts2.length < 3) pts2.push(K.toWorld(pl, -45, -45), K.toWorld(pl, 45, 45));
-    View.fit(View.frameQ(pl.u, pl.v, pl.n), pts2);
-  }, doneSketch2 = function() {
-    if (Sketch.s.draft) Sketch.endLine(Sketch.s.draft.p.length > 2);
-    const e = Sketch.s.ents, p = K.profile({ ents: e }, 48);
-    if (!p.loops.length) {
-      toast(e.length ? "\u8F2A\u90ED\u304C\u9589\u3058\u3066\u3044\u307E\u305B\u3093\u3002\u59CB\u70B9\u307E\u3067\u3064\u306A\u3044\u3067\u304F\u3060\u3055\u3044" : "\u56F3\u5F62\u3092\u63CF\u3044\u3066\u304F\u3060\u3055\u3044");
-      return;
-    }
-    if (p.open) toast("\u9589\u3058\u3066\u3044\u306A\u3044\u7DDA\u306F\u5F62\u72B6\u306B\u4F7F\u308F\u308C\u307E\u305B\u3093");
-    draft.sk = { ents: clone(e) };
-    Sketch.close();
-    closePad();
-    mode = "feat";
-    hint();
-    preview2();
-    View.fit(View.isoQ());
-  }, cancelSketch2 = function() {
-    Sketch.close();
-    closePad();
-    hint();
-    if (skNew) cancelFeat2();
-    else {
-      mode = "feat";
-      preview2();
-      View.fit(View.isoQ());
-    }
-  }, handle2 = function() {
-    if (!draft || draft.type !== "extrude" || draft.ext.startsWith("thru") || !draft.plane) return null;
-    const pl = K.planeOf(draft.plane, draft.plane.t === "face" && base && base.solid ? K.stepLM(base) : null);
-    let a = [1e9, 1e9], b = [-1e9, -1e9];
-    for (const l of K.profile(draft.sk, 24).loops) for (const q of l) for (const i of [0, 1]) {
-      a[i] = Math.min(a[i], q[i]);
-      b[i] = Math.max(b[i], q[i]);
-    }
-    if (a[0] > b[0]) return null;
-    const x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2, k = draft.ext === "sym" ? 0.5 : 1, s = draft.rev ? -1 : 1;
-    return { pl, k, p0: K.toWorld(pl, x, y), p1: K.toWorld(pl, x, y, s * draft.depth * k) };
-  }, holeSnap2 = function(p, pl) {
-    const q = K.toLocal(pl, p), s = [0.1, 0.5, 1, 5, 10, 50].find((k) => k * View.cam.s >= 5) || 50, tol = 12 / View.cam.s;
-    let r = [0, 1].map((i) => Math.abs(q[i]) < tol * 0.6 ? 0 : Math.round(q[i] / s) * s);
-    const lm = base && base.solid ? K.stepLM(base) : View.lm;
-    if (lm) {
-      for (const c of lm.chains) if (c.circ) {
-        const o = K.toLocal(pl, c.circ.c);
-        if (Math.abs(o[2]) < 0.01 && Math.hypot(o[0] - q[0], o[1] - q[1]) < tol) r = [o[0], o[1]];
-      }
-    }
-    return { x: +r[0].toFixed(3), y: +r[1].toFixed(3) };
-  }, measPick2 = function(x, y) {
-    const e = View.pickEdge(x, y), lm = View.lm;
-    if (e) {
-      if (e.ch.circ) return { p: e.ch.circ.c, t: (e.ch.circ.full ? "\u5186\u306E\u4E2D\u5FC3 \xD8" : "\u5186\u5F27\u306E\u4E2D\u5FC3 R") + fmt(e.ch.circ.r * (e.ch.circ.full ? 2 : 1)) };
-      for (const v of [e.ch.vs[0], e.ch.vs[e.ch.vs.length - 1]]) {
-        const s = View.scr(lm.pos(v));
-        if (Math.hypot(s[0] - x, s[1] - y) < 24) return { p: lm.pos(v), t: "\u9802\u70B9" };
-      }
-      return { p: e.w, t: "\u30A8\u30C3\u30B8 ".concat(fmt(e.ch.len), " mm") };
-    }
-    const f = View.pickFace(x, y);
-    if (!f) return null;
-    const i = faceInfo2(lm, f);
-    return { p: f.p, n: i.planar ? i.n : null, t: i.planar ? "\u5E73\u9762" : "\u66F2\u9762" };
-  }, measText2 = function() {
-    if (!meas.length) return null;
-    if (meas.length === 1) return [meas[0].t];
-    const [a, b] = meas, d = V.sub(b.p, a.p);
-    if (a.n && b.n && Math.abs(V.dot(a.n, b.n)) > 0.9999) return ["\u9762\u3068\u9762\u306E\u8DDD\u96E2  ", el("b", {}, fmt(Math.abs(V.dot(d, a.n)))), " mm"];
-    const o = ["\u8DDD\u96E2  ", el("b", {}, fmt(V.len(d))), " mm\uFF08X ".concat(fmt(Math.abs(d[0])), " / Y ").concat(fmt(Math.abs(d[1])), " / Z ").concat(fmt(Math.abs(d[2])), "\uFF09")];
-    if (a.n && b.n) o.push(" \u9762\u306E\u89D2\u5EA6 ".concat(fmt(180 - Math.acos(Math.max(-1, Math.min(1, V.dot(a.n, b.n)))) * 180 / Math.PI), "\xB0"));
-    return o;
-  }, tap2 = function(x, y, touch) {
-    const n = View.cubeAt(x, y);
-    if (n) {
-      if (mode === "sketch") return;
-      const b = K.basis(n, 0);
-      View.fit(View.frameQ(b.u, b.v, b.n));
-      return;
-    }
-    if (mode === "sketch") return Sketch.tap(x, y);
-    const tol = touch ? 16 : 9;
-    if (mode === "plane") {
-      const f = View.pickFace(x, y);
-      if (f) {
-        const i = faceInfo2(View.lm, f);
-        if (i.planar) return pickPlane2({ ...faceRef(i), off: planeOff });
-        toast("\u5E73\u3089\u306A\u9762\u3092\u9078\u3093\u3067\u304F\u3060\u3055\u3044");
-        return;
-      }
-      for (const { p, q } of planeQuads()) {
-        const s = q.map(View.scr);
-        let c = 0, ok = true;
-        for (let i = 0; i < 4; i++) {
-          const a = s[i], b = s[(i + 1) % 4], z = Math.sign((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]));
-          if (c && z !== c) ok = false;
-          c = c || z;
-        }
-        if (ok) return pickPlane2({ t: "datum", p, off: planeOff });
-      }
-      return;
-    }
-    if (mode === "measure") {
-      const m = measPick2(x, y);
-      if (m) {
-        if (meas.length > 1) meas = [];
-        meas.push(m);
-      }
-      ui2();
-      return;
-    }
-    if (mode === "feat" && base && base.solid) {
-      const lm = K.stepLM(base);
-      if (draft.type === "round" || draft.type === "chamfer") {
-        const e2 = View.pickEdge(x, y, tol + 4, lm);
-        let cs = [];
-        if (e2) cs = [e2.ch];
-        else {
-          const f = View.pickFace(x, y, lm);
-          if (!f) return;
-          const t = new Set(faceInfo2(lm, f).tris);
-          cs = lm.chains.filter((c) => c.vs.some((v, i) => i && (t.has(lm.he.get(c.vs[i - 1] * lm.K + v)) || t.has(lm.he.get(v * lm.K + c.vs[i - 1])))));
-        }
-        const cur = draft.edges.map((r) => K.matchEdge(r, lm.chains)), all = cs.every((c) => cur.includes(c));
-        draft.edges = draft.edges.filter((_, i) => !(all && cs.includes(cur[i])));
-        if (!all) {
-          for (const c of cs) if (!cur.includes(c)) draft.edges.push(edgeRef(c));
-        }
-        preview2();
-        return;
-      }
-      if (draft.type === "hole") {
-        if (draft.plane) {
-          const pl = holePlane(), i2 = draft.pos.findIndex((q) => {
-            const s = View.scr(K.toWorld(pl, q.x, q.y));
-            return Math.hypot(s[0] - x, s[1] - y) < 22;
-          });
-          if (i2 >= 0) {
-            selPos = i2;
-            ui2();
-            return;
-          }
-        }
-        const f = View.pickFace(x, y, lm);
-        if (!f) return;
-        const i = faceInfo2(lm, f);
-        if (!i.planar) {
-          toast("\u5E73\u3089\u306A\u9762\u3092\u9078\u3093\u3067\u304F\u3060\u3055\u3044");
-          return;
-        }
-        if (!draft.plane || !draft.pos.length) {
-          draft.plane = faceRef(i);
-          draft.pos = [];
-        } else if (Math.abs(V.dot(holePlane().n, i.n)) < 0.999 || Math.abs(K.toLocal(holePlane(), i.p)[2]) > 0.01) {
-          toast("\u540C\u3058\u9762\u306E\u4E0A\u306B\u7F6E\u3044\u3066\u304F\u3060\u3055\u3044\u3002\u5225\u306E\u9762\u306F\u65B0\u3057\u3044\u300C\u7A74\u300D\u3067\u4F5C\u308C\u307E\u3059");
-          return;
-        }
-        draft.pos.push({ id: uid(), ...holeSnap2(f.p, holePlane()) });
-        selPos = draft.pos.length - 1;
-        preview2();
-      }
-      return;
-    }
-    if (mode !== "idle") return;
-    const e = View.pickEdge(x, y, tol);
-    if (e) sel = sel && sel.ch === e.ch ? null : { kind: "edge", ch: e.ch, lm: View.lm };
-    else {
-      const f = View.pickFace(x, y);
-      sel = f && View.lm.labels[f.label] !== "cap/section" ? faceInfo2(View.lm, f) : null;
-    }
-    chip2();
-    hilite2();
-    View.inv();
-  }, grab2 = function(x, y) {
-    if (mode === "sketch") return Sketch.down(x, y) ? { move: Sketch.move, up: Sketch.up, cancel: Sketch.cancel, always: true } : null;
-    if (mode !== "feat") return null;
-    const h = handle2();
-    if (h) {
-      const b = View.scr(h.p1);
-      if (Math.hypot(b[0] - x, b[1] - y) < 30) {
-        const s0 = (draft.rev ? -1 : 1) * draft.depth, a = View.scr(h.pl.o), c = View.scr(V.add(h.pl.o, h.pl.n));
-        let ax = [c[0] - a[0], c[1] - a[1]];
-        const l = Math.hypot(...ax);
-        if (l < View.cam.s * 0.2) ax = [0, -View.cam.s];
-        const L2 = ax[0] ** 2 + ax[1] ** 2, st = [0.1, 0.5, 1, 5, 10].find((k) => k * View.cam.s >= 3) || 10;
-        let lastV = null;
-        return { move: (X, Y) => {
-          let v = s0 + ((X - x) * ax[0] + (Y - y) * ax[1]) / L2 / h.k;
-          v = Math.round(v / st) * st;
-          if (Math.abs(v) < st) v = st * (Math.sign(v) || 1);
-          v = +v.toFixed(3);
-          if (v === lastV) return;
-          lastV = v;
-          draft.depth = Math.abs(v);
-          if (draft.ext === "one") draft.rev = v < 0;
-          later(preview2);
-        }, up() {
-        }, cancel() {
-        } };
-      }
-    }
-    if (draft.type === "hole" && draft.plane) {
-      const pl = holePlane(), i = draft.pos.findIndex((q) => {
-        const s = View.scr(K.toWorld(pl, q.x, q.y));
-        return Math.hypot(s[0] - x, s[1] - y) < 26;
-      });
-      if (i >= 0) return { move: (X, Y) => {
-        const q = View.onPlane(X, Y, pl);
-        if (!q) return;
-        Object.assign(draft.pos[i], holeSnap2(K.toWorld(pl, q[0], q[1]), pl));
-        selPos = i;
-        later(preview2);
-      }, up() {
-      }, cancel() {
-      } };
-    }
-    return null;
-  }, exportSheet2 = function() {
-    const s = last() && last().solid;
-    if (!s) {
-      toast("\u66F8\u304D\u51FA\u3059\u5F62\u72B6\u304C\u3042\u308A\u307E\u305B\u3093");
-      return;
-    }
-    const bad = steps.some((x) => x.err), r = K.regen(doc.features, quality), t = r[r.length - 1].solid, p = K.props(t), size = p.max.map((v, i) => fmt(v - p.min[i])).join(" \xD7 ");
-    const big = (kb) => kb > 1024 ? fmt(kb / 1024) + " MB" : Math.ceil(kb) + " KB";
-    sheet2(
-      "\u66F8\u304D\u51FA\u3057",
-      seg([[48, "\u7C97\u3044"], [96, "\u6A19\u6E96"], [192, "\u7D30\u304B\u3044"]], quality, (v) => {
-        quality = v;
-        exportSheet2();
-      }, "\u66F2\u9762"),
-      el("dl", {}, el("dt", {}, "\u5927\u304D\u3055"), el("dd", {}, size + " mm"), el("dt", {}, "\u4E09\u89D2\u5F62"), el("dd", {}, p.tris.toLocaleString() + " \u679A"), el("dt", {}, "\u30D5\u30A1\u30A4\u30EB"), el("dd", {}, "\u7D04 " + big((84 + p.tris * 50) / 1024))),
-      bad && el("p", { class: "note" }, "\u8A08\u7B97\u3067\u304D\u306A\u3044\u30D5\u30A3\u30FC\u30C1\u30E3\u30FC\u304C\u3042\u308A\u307E\u3059\u3002\u305D\u306E\u90E8\u5206\u306F\u542B\u307E\u308C\u307E\u305B\u3093\u3002"),
-      btn("STL \u30D5\u30A1\u30A4\u30EB\u3092\u66F8\u304D\u51FA\u3059", () => {
-        const o = K.stl(t, doc.name);
-        out(safe(doc.name) + ".stl", new Blob([o.buf], { type: "model/stl" }));
-      }, "pri big"),
-      el("p", { class: "note" }, "\u5358\u4F4D\u306F mm\u3001Z \u8EF8\u304C\u4E0A\u3067\u3059\u3002\u30B9\u30E9\u30A4\u30B5\u30FC\u3067\u305D\u306E\u307E\u307E\u958B\u3051\u307E\u3059\u3002"),
-      btn("\u7DE8\u96C6\u3067\u304D\u308B\u30C7\u30FC\u30BF\uFF08JSON\uFF09\u3092\u66F8\u304D\u51FA\u3059", () => out(safe(doc.name) + ".json", JSON.stringify({ app: "pocket-cad", ...doc })), "big"),
-      el("p", { class: "note" }, "JSON \u306F\u300C\u30D5\u30A1\u30A4\u30EB\u300D\u304B\u3089\u8AAD\u307F\u8FBC\u3080\u3068\u3001\u5C65\u6B74\u3054\u3068\u7DE8\u96C6\u3092\u7D9A\u3051\u3089\u308C\u307E\u3059\u3002")
-    );
-  }, files2 = function() {
-    const l = Store.list();
-    sheet2(
-      "\u30D5\u30A1\u30A4\u30EB",
-      el("div", { class: "wrap" }, btn("\u4FDD\u5B58", () => {
-        save2(true);
-        toast("\u4FDD\u5B58\u3057\u307E\u3057\u305F");
-        files2();
-      }, "pri"), btn("\u65B0\u898F", () => opening(() => load2(fresh()))), btn("\u540D\u524D\u3092\u5909\u66F4", () => rename2(doc.name, (n) => {
-        doc.name = n;
-        save2();
-        ui2();
-      })), btn("JSON \u3092\u8AAD\u307F\u8FBC\u3080", () => $("file").click()), btn("\u90E8\u54C1\u306E\u60C5\u5831", info2)),
-      el("h3", {}, "\u4FDD\u5B58\u3057\u305F\u30E2\u30C7\u30EB"),
-      l.length ? el("ul", { id: "models" }, l.map((m) => el("li", {}, el("button", { class: "open", onclick: () => opening(() => load2(JSON.parse(m.body))) }, m.thumb ? el("img", { src: m.thumb, alt: "" }) : el("i"), el("span", {}, el("b", {}, m.name), el("small", {}, (m.id === doc.id ? "\u7DE8\u96C6\u4E2D\u30FB" : "") + ago(m.updated)))), ask === m.id ? [btn("\u672C\u5F53\u306B\u524A\u9664", () => {
-        ask = null;
-        Store.remove(m.id);
-        if (m.id === doc.id) {
-          dirty = false;
-          clearTimeout(st1);
-          load2(fresh());
-        }
-        files2();
-      }, "bad"), btn("\u3084\u3081\u308B", () => {
-        ask = null;
-        files2();
-      })] : [btn("\u8907\u88FD", () => {
-        const d = JSON.parse(m.body);
-        d.id = fresh().id;
-        d.name += " \u306E\u30B3\u30D4\u30FC";
-        Store.put({ id: d.id, name: d.name, updated: Date.now(), body: JSON.stringify(d), thumb: m.thumb });
-        files2();
-      }), btn("\u524A\u9664", () => {
-        ask = m.id;
-        files2();
-      }, "bad")]))) : el("p", { class: "note" }, "\u307E\u3060\u3042\u308A\u307E\u305B\u3093\u3002\u7DE8\u96C6\u3059\u308B\u3068\u81EA\u52D5\u3067\u4FDD\u5B58\u3055\u308C\u307E\u3059\u3002"),
-      el("h3", {}, "\u30B5\u30F3\u30D7\u30EB\u304B\u3089\u59CB\u3081\u308B"),
-      el("div", { class: "wrap" }, SAMPLES.map((f) => btn(f().name, () => opening(() => load2(f(), true))))),
-      window.claude ? el("div", { class: "wrap", style: "margin-top:8px" }, document.createElement("claude-share"), document.createElement("claude-comment")) : el("p", { class: "note" }, "\u30E2\u30C7\u30EB\u306F\u3053\u306E\u7AEF\u672B\u306E\u30D6\u30E9\u30A6\u30B6\u30FC\u306E\u4E2D\u306B\u4FDD\u5B58\u3055\u308C\u307E\u3059\u3002\u5C65\u6B74\u306E\u6D88\u53BB\u306A\u3069\u3067\u6D88\u3048\u308B\u3053\u3068\u304C\u3042\u308B\u306E\u3067\u3001\u5927\u4E8B\u306A\u3082\u306E\u306F\u300CSTL\u300D\u304B\u3089 JSON \u3067\u3082\u66F8\u304D\u51FA\u3057\u3066\u304A\u3044\u3066\u304F\u3060\u3055\u3044\u3002\u5225\u306E\u7AEF\u672B\u3078\u79FB\u3059\u3068\u304D\u3082 JSON \u3092\u4F7F\u3044\u307E\u3059\u3002")
-    );
-  }, info2 = function() {
-    const s = last() && last().solid, p = s && K.props(s), i = doc.mat || 0, sl = el("select", { id: "fMat", "aria-label": "\u6750\u6599" }, MATS.map((m, k) => el("option", { value: k, selected: k === i }, "".concat(m[0], "\uFF08").concat(m[1], " g/cm\xB3\uFF09"))));
-    sl.addEventListener("change", () => {
-      doc.mat = +sl.value;
-      save2();
-      info2();
-    });
-    sheet2("\u90E8\u54C1\u306E\u60C5\u5831", el("div", { class: "sws" }, COLORS.map((c) => el("button", { style: "background:".concat(c), "aria-label": "\u8272 " + c, "aria-pressed": String(doc.color === c), onclick: () => {
-      doc.color = c;
-      View.setColor(c);
-      save2();
-      info2();
-    } }))), el("div", { class: "f" }, el("span", {}, "\u6750\u6599"), sl), p ? el("dl", {}, ...[["\u8CEA\u91CF", fmt(p.vol / 1e3 * MATS[i][1]) + " g"], ["\u4F53\u7A4D", fmt(p.vol / 1e3) + " cm\xB3"], ["\u8868\u9762\u7A4D", fmt(p.area / 100) + " cm\xB2"], ["\u5927\u304D\u3055 X", fmt(p.max[0] - p.min[0]) + " mm"], ["\u5927\u304D\u3055 Y", fmt(p.max[1] - p.min[1]) + " mm"], ["\u5927\u304D\u3055 Z", fmt(p.max[2] - p.min[2]) + " mm"]].flatMap(([a, b]) => [el("dt", {}, a), el("dd", {}, b)])) : el("p", { class: "note" }, "\u5F62\u72B6\u304C\u3042\u308A\u307E\u305B\u3093\u3002"));
-  }, viewSheet2 = function(first) {
-    const s = last() && last().solid, p = s && K.props(s), i = "xyz".indexOf(view.ax), re = () => {
-      K.sweep();
-      show2(last());
-      View.inv();
-    };
-    const rg = p && el("input", { type: "range", id: "fSec", "aria-label": "\u65AD\u9762\u306E\u4F4D\u7F6E", min: p.min[i], max: p.max[i], step: (p.max[i] - p.min[i]) / 200, value: view.off }), lab = el("span", {}, "\u65AD\u9762\u306E\u4F4D\u7F6E ".concat(fmt(view.off), " mm"));
-    if (rg) rg.addEventListener("input", () => {
-      view.off = +rg.value;
-      lab.textContent = "\u65AD\u9762\u306E\u4F4D\u7F6E ".concat(fmt(view.off), " mm");
-      later2(re);
-    });
-    const sec = p && [sw("\u65AD\u9762\u3067\u5207\u3063\u3066\u8868\u793A", view.sec, (v) => {
-      view.sec = v;
-      view.off = +((p.min[i] + p.max[i]) / 2).toFixed(2);
-      sel = null;
-      re();
-      ui2();
-      viewSheet2();
-    }), view.sec && [el("div", {}, lab, rg), seg([["x", "X"], ["y", "Y"], ["z", "Z"]], view.ax, (v) => {
-      view.ax = v;
-      const j = "xyz".indexOf(v);
-      view.off = +((p.min[j] + p.max[j]) / 2).toFixed(2);
-      re();
-      viewSheet2();
-    }, "\u5207\u308B\u5411\u304D"), sw("\u53CD\u5BFE\u5074\u3092\u6B8B\u3059", view.flip, (v) => {
-      view.flip = v;
-      re();
-      viewSheet2();
-    })]];
-    sheet2("\u8868\u793A", sec, seg([["shade", "\u5857\u308A"], ["ghost", "\u534A\u900F\u660E"], ["wire", "\u7DDA\u3060\u3051"]], view.style, (v) => {
-      view.style = v;
-      re();
-      viewSheet2();
-    }, "\u5F62\u72B6"), sw("\u5E8A\u306E\u30B0\u30EA\u30C3\u30C9", view.grid, (v) => {
-      view.grid = v;
-      re();
-      viewSheet2();
-    }), el("div", { class: "wrap" }, btn("\u5168\u4F53\u3092\u8868\u793A", closeSheet2), btn("\u659C\u3081\u304B\u3089\u898B\u308B", () => {
-      closeSheet2();
-      View.fit(View.isoQ());
-    })));
-    const S = $("sheet");
-    S.className = $("shade").className = "low";
-    if (first === true) {
-      insets2();
-      View.fit();
-    }
-  };
-  var calc = calc2, pad = pad2, sheet = sheet2, closeSheet = closeSheet2, commit = commit2, rebuild = rebuild2, time = time2, save = save2, status = status2, load = load2, show = show2, flood = flood2, faceInfo = faceInfo2, hilite = hilite2, insets = insets2, ui = ui2, tools = tools2, tree = tree2, rename = rename2, chip = chip2, strip = strip2, panel = panel2, begin = begin2, editFeat = editFeat2, preview = preview2, okFeat = okFeat2, cancelFeat = cancelFeat2, choosePlane = choosePlane2, pickPlane = pickPlane2, cancelPlane = cancelPlane2, enterSketch = enterSketch2, doneSketch = doneSketch2, cancelSketch = cancelSketch2, handle = handle2, holeSnap = holeSnap2, measPick = measPick2, measText = measText2, tap = tap2, grab = grab2, exportSheet = exportSheet2, files = files2, info = info2, viewSheet = viewSheet2;
+<script>(() => {
   const $ = (id) => document.getElementById(id), K = Kernel, V = K.v, fmt = Sketch.fmt, uid = Sketch.uid, clone = (o) => JSON.parse(JSON.stringify(o));
   const el = (tag, attrs = {}, ...kids) => {
     const n = document.createElement(tag);
@@ -3017,6 +2128,69 @@ if (typeof module !== "undefined") module.exports = Kernel;
     $("hint").textContent = m || "";
   };
   let P = null;
+  function calc(s) {
+    let i = 0;
+    s = s.replace(/×/g, "*").replace(/÷/g, "/").replace(/−/g, "-");
+    const num2 = () => {
+      if (s[i] === "-") {
+        i++;
+        return -num2();
+      }
+      const m = /^\d*\.?\d+|^\d+\.?/.exec(s.slice(i));
+      if (!m) throw 0;
+      i += m[0].length;
+      return +m[0];
+    };
+    const term = () => {
+      let a2 = num2();
+      while (s[i] === "*" || s[i] === "/") {
+        const o = s[i++], b = num2();
+        a2 = o === "*" ? a2 * b : a2 / b;
+      }
+      return a2;
+    };
+    let a = term();
+    while (s[i] === "+" || s[i] === "-") {
+      const o = s[i++], b = term();
+      a = o === "+" ? a + b : a - b;
+    }
+    if (i < s.length || !isFinite(a)) throw 0;
+    return Math.round(a * 1e4) / 1e4;
+  }
+  function pad(f) {
+    P = { f, s: fmt(f.v).replace("-", "\u2212"), fresh: true };
+    const out2 = el("b"), draw = () => {
+      out2.textContent = P.s || "0";
+      out2.className = P.fresh ? "old" : "";
+    };
+    const press = (k) => {
+      if (!P) return;
+      if (k === "OK") {
+        let v;
+        try {
+          v = calc(P.s || "0");
+        } catch (e) {
+          toast("\u6570\u5024\u3092\u78BA\u8A8D\u3057\u3066\u304F\u3060\u3055\u3044");
+          return;
+        }
+        closePad();
+        f.set(v);
+        return;
+      }
+      if (k === "\u232B") P.s = P.fresh ? "" : P.s.slice(0, -1);
+      else if (k === "C") P.s = "";
+      else if (k === "\xB1") P.s = P.s[0] === "\u2212" ? P.s.slice(1) : "\u2212" + P.s;
+      else if ("+\u2212\xD7\xF7".includes(k)) {
+        if (P.s || k === "\u2212") P.s += k;
+      } else P.s = (P.fresh ? "" : P.s) + k;
+      P.fresh = false;
+      draw();
+    };
+    P.press = press;
+    $("pad").replaceChildren(el("output", {}, el("span", {}, f.name + (f.u === void 0 ? "\uFF08mm\uFF09" : f.u ? "\uFF08".concat(f.u, "\uFF09") : "")), out2), el("div", { class: "k" }, ["7", "8", "9", "\u232B", "4", "5", "6", "\xD7", "1", "2", "3", "\xF7", "\xB1", "0", ".", "\u2212", "C", "+", "\u9589\u3058\u308B", "OK"].map((k) => el("button", { class: k === "OK" ? "ok" : /\d|\./.test(k) ? "" : "op", style: k === "\u9589\u3058\u308B" ? "font-size:16px" : null, onclick: () => k === "\u9589\u3058\u308B" ? closePad() : press(k) }, k))));
+    draw();
+    $("pad").hidden = false;
+  }
   const closePad = () => {
     P = null;
     $("pad").hidden = true;
@@ -3027,7 +2201,7 @@ if (typeof module !== "undefined") module.exports = Kernel;
       if (o.min !== void 0 && n < o.min) n = o.min;
       set2(n);
     };
-    return el("div", { class: "f" }, el("span", {}, name), el("div", { class: "num" }, el("button", { "aria-label": name + "\u3092\u6E1B\u3089\u3059", onclick: () => go(-st) }, "\u2212"), el("button", { class: "v", onclick: () => pad2({ name, v, u: o.u, set: (n) => {
+    return el("div", { class: "f" }, el("span", {}, name), el("div", { class: "num" }, el("button", { "aria-label": name + "\u3092\u6E1B\u3089\u3059", onclick: () => go(-st) }, "\u2212"), el("button", { class: "v", onclick: () => pad({ name, v, u: o.u, set: (n) => {
       if (o.min !== void 0 && n < o.min) {
         toast("".concat(name, "\u306F ").concat(o.min, " \u4EE5\u4E0A\u306B\u3057\u3066\u304F\u3060\u3055\u3044"));
         return;
@@ -3038,12 +2212,145 @@ if (typeof module !== "undefined") module.exports = Kernel;
   const seg = (opts, v, set2, name) => el("div", { class: "f" }, name && el("span", {}, name), el("div", { class: "seg", role: "group" }, opts.map(([k, t]) => el("button", { "aria-pressed": String(k === v), onclick: () => set2(k) }, t))));
   const sw = (name, v, set2) => el("div", { class: "f" }, el("span", {}, name), el("button", { class: "sw", role: "switch", "aria-checked": String(!!v), "aria-label": name, onclick: () => set2(!v) }));
   const btn = (t, fn, c = "") => el("button", { class: "b " + c, onclick: fn }, t);
-  $("shade").onclick = closeSheet2;
+  function sheet(title, ...kids) {
+    closePad();
+    $("sheet").replaceChildren(el("header", {}, el("h2", {}, title), el("button", { class: "ib", "aria-label": "\u9589\u3058\u308B", onclick: closeSheet }, icon("x"))), el("div", { class: "col" }, kids));
+    $("sheet").hidden = $("shade").hidden = false;
+    $("sheet").scrollTop = 0;
+    $("sheet").className = $("shade").className = "";
+  }
+  function closeSheet() {
+    const low = $("sheet").className === "low";
+    $("sheet").hidden = $("shade").hidden = true;
+    if (low) {
+      insets();
+      View.fit();
+    }
+  }
+  $("shade").onclick = closeSheet;
   const fresh = () => ({ v: 1, id: "m" + Date.now().toString(36) + uid(), name: "\u65B0\u3057\u3044\u90E8\u54C1", color: COLORS[0], mat: 0, features: [] });
   const last = () => steps[steps.length - 1];
+  function commit(features) {
+    hist.push(JSON.stringify(doc.features));
+    if (hist.length > 100) hist.shift();
+    redo = [];
+    doc.features = features;
+    save();
+    rebuild();
+  }
+  function rebuild() {
+    steps = K.regen(doc.features);
+    K.sweep();
+    sel = null;
+    show(last());
+    ui();
+  }
+  function time(back) {
+    if (mode === "sketch") {
+      Sketch.undo(back);
+      return;
+    }
+    if (mode !== "idle") return;
+    const a = back ? hist : redo, b = back ? redo : hist;
+    if (!a.length) return;
+    b.push(JSON.stringify(doc.features));
+    doc.features = JSON.parse(a.pop());
+    save();
+    rebuild();
+  }
   let st1;
+  function save(now) {
+    dirty = true;
+    const go = () => {
+      let thumb = "";
+      if (mode === "idle") try {
+        thumb = View.snapshot(112) || "";
+      } catch (e) {
+      }
+      else {
+        const o = Store.get(doc.id);
+        thumb = o ? o.thumb : "";
+      }
+      const ok = Store.put({ id: doc.id, name: doc.name, updated: Date.now(), body: JSON.stringify(doc), thumb });
+      Store.LS.set("pcad.cur", doc.id);
+      dirty = false;
+      status();
+      if (!ok) toast("\u7AEF\u672B\u306E\u4FDD\u5B58\u9818\u57DF\u304C\u4F7F\u3048\u307E\u305B\u3093\u3002\u66F8\u304D\u51FA\u3057\u3067\u30D5\u30A1\u30A4\u30EB\u306B\u6B8B\u3057\u3066\u304F\u3060\u3055\u3044", 5e3);
+      return ok;
+    };
+    clearTimeout(st1);
+    if (now) return go();
+    st1 = setTimeout(go, 700);
+    status();
+  }
+  function status() {
+    $("name").textContent = doc.name;
+    $("saved").textContent = dirty ? "\u4FDD\u5B58\u3057\u3066\u3044\u307E\u3059\u2026" : Store.get(doc.id) ? Store.text() : "\u672A\u4FDD\u5B58\uFF08\u7DE8\u96C6\u3059\u308B\u3068\u81EA\u52D5\u4FDD\u5B58\uFF09";
+  }
+  function load(d, sample) {
+    if (!d || !Array.isArray(d.features)) throw Error("\u30E2\u30C7\u30EB\u3092\u8AAD\u307F\u8FBC\u3081\u307E\u305B\u3093");
+    doc = d;
+    doc.color = /^#[\da-f]{6}$/i.test(doc.color) ? doc.color : COLORS[0];
+    hist = [];
+    redo = [];
+    mode = "idle";
+    draft = null;
+    base = null;
+    openRow = null;
+    view.sec = false;
+    dirty = false;
+    View.setColor(doc.color);
+    rebuild();
+    View.fit(View.isoQ(), null, 1);
+    if (!sample) Store.LS.set("pcad.cur", doc.id);
+  }
   let shown = null;
+  function show(st) {
+    shown = st;
+    const s = st && st.solid;
+    let lm = s ? K.stepLM(st) : null;
+    if (s && view.sec && mode === "idle") {
+      const n = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }[view.ax], sg = view.ax === "z" !== view.flip ? -1 : 1;
+      const t = K.trim(s, V.mul(n, sg), view.off * sg);
+      lm = t.isEmpty() ? null : K.labelMesh(t);
+    }
+    View.setBody(lm);
+    View.setGrid(view.grid && mode !== "sketch", s ? Math.max(100, ...K.props(s).max.map(Math.abs), ...K.props(s).min.map(Math.abs)) * 1.15 : 100);
+    View.look(mode === "sketch" ? "ghost" : view.style);
+    hilite();
+  }
+  function flood(lm, tri, planar) {
+    const out2 = [tri], seen = new Set(out2), n = lm.nrm(tri);
+    for (let i = 0; i < out2.length; i++) for (let k = 0; k < 3; k++) {
+      const t = out2[i], o = lm.he.get(lm.T[t * 3 + (k + 1) % 3] * lm.K + lm.T[t * 3 + k]);
+      if (o === void 0 || seen.has(o) || lm.lab[o] !== lm.lab[tri] || planar && V.dot(lm.nrm(o), n) < 0.9999) continue;
+      seen.add(o);
+      out2.push(o);
+    }
+    return out2;
+  }
+  function faceInfo(lm, h) {
+    const tris = flood(lm, h.tri), n = lm.nrm(h.tri), planar = tris.every((t) => lm.area[t] < 1e-7 || V.dot(lm.nrm(t), n) > 0.9999), area = tris.reduce((a, t) => a + lm.area[t], 0);
+    return { kind: "face", tris, n, planar, area, label: lm.labels[h.label], d: V.dot(n, lm.pos(lm.T[h.tri * 3])), p: h.p, lm };
+  }
   const faceRef = (f) => ({ t: "face", label: f.label, n: f.n.map((x) => +x.toFixed(6)), d: +f.d.toFixed(4) });
+  function hilite() {
+    View.setHi(sel && sel.kind === "face" && sel.lm === View.lm ? sel.tris : null);
+  }
+  function insets() {
+    const t = $("tree").getBoundingClientRect(), wide = innerWidth >= 1e3, p = $("panel"), W = View.size[0];
+    View.inset.l = wide ? t.width : 0;
+    const b = p.hidden ? 0 : p.offsetHeight, side = innerWidth >= 760;
+    View.inset.r = !p.hidden && side ? 352 : 0;
+    View.inset.b = !p.hidden && !side ? b : 0;
+    View.inset.t = 0;
+    if ($("sheet").className === "low" && !$("sheet").hidden) {
+      if (side) View.inset.r = 352;
+      else View.inset.b = W ? View.size[1] * 0.4 : 0;
+    }
+    if (W - View.inset.l - View.inset.r < 160) View.inset.l = View.inset.r = 0;
+    View.inv();
+  }
   View.setPainter((g, C) => {
     const line = (pts2, c, w) => {
       g.beginPath();
@@ -3093,7 +2400,7 @@ if (typeof module !== "undefined") module.exports = Kernel;
           if (c) chain(lm, c, C.acc, 5);
         }
       }
-      const h = handle2();
+      const h = handle();
       if (h) {
         const a = View.scr(h.p0), b = View.scr(h.p1);
         g.strokeStyle = C.acc;
@@ -3145,29 +2452,347 @@ if (typeof module !== "undefined") module.exports = Kernel;
       }
     }
   });
+  function ui() {
+    status();
+    $("bUndo").disabled = mode === "sketch" ? !(Sketch.s && (Sketch.s.undo.length || Sketch.s.draft)) : mode !== "idle" || !hist.length;
+    $("bRedo").disabled = mode === "sketch" ? !(Sketch.s && Sketch.s.redo.length) : mode !== "idle" || !redo.length;
+    for (const b of ["bName", "bView", "bExport", "bTree"]) $(b).disabled = mode !== "idle";
+    if (mode !== "idle") $("tree").classList.remove("on");
+    tools();
+    tree();
+    chip();
+    strip();
+    panel();
+    insets();
+    hilite();
+  }
   const tb = (k, t, fn, o = {}) => el("button", { onclick: fn, "aria-pressed": o.on === void 0 ? null : String(o.on), disabled: !!o.dis }, icon(k), t), tx = (t, fn, c = "txt", o = {}) => el("button", { class: c, onclick: fn, disabled: !!o.dis }, t);
   let toolKey = "";
+  function tools() {
+    const T = $("tools"), has = last() && last().solid;
+    T.hidden = mode === "feat" && innerWidth < 760;
+    const x = T.scrollLeft;
+    let k = [];
+    if (mode === "idle") k = [...["extrude", "revolve", "hole", "round", "chamfer", "pattern", "mirror"].map((t, i) => tb(t, NAMES[t], () => begin(t), { dis: i > 1 && !has })), tb("measure", "\u8A08\u6E2C", () => {
+      mode = "measure";
+      meas = [];
+      sel = null;
+      hint("\u6E2C\u308A\u305F\u3044\u70B9\u30FB\u5186\u30FB\u9762\u3092 2 \u3064\u30BF\u30C3\u30D7");
+      ui();
+    }, { dis: !has })];
+    if (mode === "plane") k = [tx("\u3084\u3081\u308B", cancelPlane), ...Object.keys(PL).map((p) => tb("plane", PL[p].split(" ")[0], () => pickPlane({ t: "datum", p, off: planeOff }))), tx("\u305A\u3089\u3057 ".concat(fmt(planeOff), " mm"), () => pad({ name: "\u57FA\u6E96\u9762\u304B\u3089\u306E\u305A\u3089\u3057", v: planeOff, set: (v) => {
+      planeOff = v;
+      ui();
+    } }))];
+    if (mode === "sketch") {
+      const s = Sketch.s;
+      k = [tx("\u3084\u3081\u308B", cancelSketch), ...Sketch.TOOLS.map(([t, n]) => tb(t, n, () => Sketch.setTool(t), { on: s.tool === t })), s.faceTris && tb("outline", "\u9762\u306E\u8F2A\u90ED", Sketch.outline), tx("\u5B8C\u4E86", doneSketch, "go")].filter(Boolean);
+    }
+    if (mode === "measure") k = [tx("\u30AF\u30EA\u30A2", () => {
+      meas = [];
+      ui();
+    }), tx("\u8A08\u6E2C\u3092\u7D42\u3048\u308B", () => {
+      mode = "idle";
+      meas = [];
+      hint();
+      ui();
+    }, "go")];
+    T.replaceChildren(...k);
+    if (toolKey === mode) T.scrollLeft = x;
+    else T.scrollLeft = 0;
+    toolKey = mode;
+    if (mode === "feat" && innerWidth >= 760) T.append(tx("\u8A2D\u5B9A\u30D1\u30CD\u30EB\u3067\u5BF8\u6CD5\u3092\u6C7A\u3081\u3066\u304F\u3060\u3055\u3044", () => {
+    }, "txt", { dis: true }));
+  }
+  function tree() {
+    const T = $("tree"), y = T.scrollTop;
+    const rows = doc.features.map((f, i) => {
+      const s = steps[i] || {}, open = openRow === f.id && mode === "idle", out2 = [el("button", { class: "row" + (open ? " sel" : "") + (f.off_ ? " off" : ""), onclick: () => {
+        if (mode !== "idle") return;
+        openRow = open ? null : f.id;
+        ui();
+      } }, icon(f.type), el("span", {}, f.name), el("em", {}, brief(f)))];
+      if (s.err || s.warn) out2.push(el("p", { class: "err" + (s.err ? "" : " w") }, s.err || s.warn));
+      if (open) out2.push(el("div", { class: "ops" }, btn("\u5BF8\u6CD5\u3092\u7DE8\u96C6", () => editFeat(i), "pri"), f.sk && btn("\u30B9\u30B1\u30C3\u30C1", () => {
+        editFeat(i);
+        enterSketch(false);
+      }), btn(f.off_ ? "\u6709\u52B9\u306B\u3059\u308B" : "\u7121\u52B9\u306B\u3059\u308B", () => mut(i, (x) => {
+        x.off_ = !x.off_;
+      })), btn("\u540D\u524D", () => rename(f.name, (n) => mut(i, (x) => {
+        x.name = n;
+      }))), btn("\u4E0A\u3078", () => swap(i, -1)), btn("\u4E0B\u3078", () => swap(i, 1)), btn("\u524A\u9664", () => {
+        const a = clone(doc.features);
+        a.splice(i, 1);
+        openRow = null;
+        commit(a);
+        toast("\u300C".concat(f.name, "\u300D\u3092\u524A\u9664\u3057\u307E\u3057\u305F\uFF08\u5143\u306B\u623B\u305B\u307E\u3059\uFF09"));
+      }, "bad")));
+      return out2;
+    }).flat();
+    T.replaceChildren(el("header", {}, el("h2", {}, "\u30E2\u30C7\u30EB\u30C4\u30EA\u30FC"), el("button", { class: "ib x", "aria-label": "\u9589\u3058\u308B", onclick: () => T.classList.remove("on") }, icon("x"))), ...rows.length ? rows : [el("p", { class: "none" }, "\u307E\u3060\u5F62\u72B6\u304C\u3042\u308A\u307E\u305B\u3093\u3002\u4E0B\u306E\u300C\u62BC\u3057\u51FA\u3057\u300D\u304B\u3089\u59CB\u3081\u3066\u304F\u3060\u3055\u3044\u3002")]);
+    T.scrollTop = y;
+  }
   const mut = (i, fn) => {
     const a = clone(doc.features);
     fn(a[i]);
-    commit2(a);
+    commit(a);
   }, swap = (i, d) => {
     const j = i + d, a = clone(doc.features);
     if (j < 0 || j >= a.length) return;
     [a[i], a[j]] = [a[j], a[i]];
-    commit2(a);
+    commit(a);
   };
   const brief = (f) => f.type === "extrude" ? f.ext === "thru" || f.ext === "thru2" ? "\u8CAB\u901A" : fmt(f.depth) : f.type === "revolve" ? fmt(f.angle) + "\xB0" : f.type === "hole" ? "\xD8" + fmt(f.d) : f.type === "round" ? "R" + fmt(f.r) : f.type === "chamfer" ? "C" + fmt(f.r) : f.type === "pattern" ? "\xD7" + (f.kind === "lin" ? f.n1 * (f.two ? f.n2 : 1) : f.n) : "";
+  function rename(v, fn) {
+    const i = el("input", { type: "text", id: "fName", value: v, maxlength: 60 }), go = () => {
+      const n = i.value.trim();
+      if (!n) return;
+      closeSheet();
+      fn(n);
+    };
+    i.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.isComposing) go();
+    });
+    sheet("\u540D\u524D\u3092\u5909\u66F4", i, btn("\u5909\u66F4\u3059\u308B", go, "pri big"));
+    i.focus();
+    i.select();
+  }
+  function chip() {
+    const c = $("chip");
+    c.hidden = true;
+    if (mode === "measure") {
+      const t = measText();
+      if (!t) return;
+      c.hidden = false;
+      c.replaceChildren(el("p", { style: "margin:0 4px" }, ...t));
+      return;
+    }
+    if (mode !== "idle" || !sel) return;
+    c.hidden = false;
+    const own = sel.kind === "face" ? sel.label.split("/")[0] : null, i = doc.features.findIndex((f) => f.id === own), k = [];
+    if (sel.kind === "face") {
+      c.replaceChildren(el("p", {}, sel.planar ? "\u5E73\u9762  " : "\u66F2\u9762  ", el("b", {}, fmt(sel.area)), " mm\xB2"));
+      if (sel.planar) k.push(btn("\u62BC\u3057\u51FA\u3057", () => begin("extrude"), "pri"), btn("\u7A74", () => begin("hole")), btn("\u6B63\u9762\u304B\u3089\u898B\u308B", () => {
+        const b = K.basis(sel.n, 0);
+        View.fit(View.frameQ(b.u, b.v, b.n));
+      }));
+      if (i >= 0) k.push(btn("\u300C".concat(doc.features[i].name, "\u300D\u3092\u7DE8\u96C6"), () => editFeat(i)));
+    } else {
+      const q = sel.ch.circ;
+      c.replaceChildren(el("p", {}, ...q ? [q.full ? "\u5186  " : "\u5186\u5F27  ", el("b", {}, q.full ? "\xD8" + fmt(2 * q.r) : "R" + fmt(q.r)), " \u9577\u3055 ".concat(fmt(sel.ch.len), " mm")] : ["\u30A8\u30C3\u30B8  ", el("b", {}, fmt(sel.ch.len)), " mm"]));
+      k.push(btn("\u4E38\u307F", () => begin("round"), "pri"), btn("\u9762\u53D6\u308A", () => begin("chamfer")));
+    }
+    c.append(el("div", {}, k));
+  }
+  function strip() {
+    const s = $("strip");
+    s.hidden = true;
+    if (mode !== "sketch") return;
+    const S = Sketch.s;
+    let k = [];
+    if (S.draft) k = [btn("\u8F2A\u90ED\u3092\u9589\u3058\u308B", () => Sketch.endLine(true), "pri"), btn("\u3053\u3053\u3067\u7D42\u3048\u308B", () => Sketch.endLine(false)), btn("1 \u70B9\u623B\u308B", () => Sketch.undo())];
+    else {
+      const e = Sketch.ent();
+      k = Sketch.fields().map((f) => el("label", { class: "mini" }, f.name, el("button", { onclick: () => pad({ ...f, set: (v) => {
+        if (!f.any && v < (f.min || 0)) {
+          toast("0 \u4EE5\u4E0A\u306E\u5024\u306B\u3057\u3066\u304F\u3060\u3055\u3044");
+          return;
+        }
+        Sketch.edit(() => f.set(v));
+      } }) }, fmt(f.v) + (f.u || ""))));
+      k.push(...Sketch.acts().map(([t, fn, c]) => btn(t, fn, c || "")));
+      if (e && e.t === "line" && !S.part) k.unshift(el("span", { class: "note", style: "align-self:center;flex:none;padding:0 6px" }, "\u8FBA\u3084\u9802\u70B9\u3092\u30BF\u30C3\u30D7\u3067\u7DE8\u96C6"));
+    }
+    if (k.length) {
+      s.hidden = false;
+      s.replaceChildren(...k);
+    }
+  }
   let selPos = 0;
   const set = (k, v) => {
     draft[k] = v;
-    preview2();
+    preview();
   };
+  function panel() {
+    const p = $("panel");
+    if (mode !== "feat") {
+      p.hidden = true;
+      return;
+    }
+    const y = p.querySelector(".in") ? p.querySelector(".in").scrollTop : 0, d = draft, N = (n, k, o) => num(n, d[k], (v) => set(k, v), o), st = steps[idx] || {}, cut = d.op === "cut", q = [];
+    const face = d.plane && (d.plane.t === "face" ? "\u9078\u629E\u3057\u305F\u9762" : PL[d.plane.p]);
+    if (d.type === "extrude") {
+      q.push(seg([["add", "\u8FFD\u52A0"], ["cut", "\u9664\u53BB"]], d.op, (v) => {
+        d.op = v;
+        if (v === "add" && d.ext.startsWith("thru")) d.ext = "one";
+        if (isNew && d.plane.t === "face") d.rev = v === "cut";
+        preview();
+      }), seg([["one", "\u7247\u5074"], ["sym", "\u4E21\u5074\u5747\u7B49"], ...cut ? [["thru", "\u8CAB\u901A"], ["thru2", "\u4E21\u5074\u8CAB\u901A"]] : []], d.ext, (v) => set("ext", v)));
+      if (!d.ext.startsWith("thru")) q.push(N("\u6DF1\u3055", "depth", { min: 0.01 }));
+      if (d.ext === "one" || d.ext === "thru") q.push(sw("\u5411\u304D\u3092\u53CD\u8EE2", d.rev, (v) => set("rev", v)));
+      if (!d.thin) q.push(N("\u52FE\u914D", "taper", { u: "\xB0", min: -60 }));
+      q.push(sw("\u8584\u8089\uFF08\u4E2D\u7A7A\uFF09\u306B\u3059\u308B", d.thin, (v) => set("thin", v)));
+      if (d.thin) q.push(N("\u8089\u539A", "thick", { min: 0.1, st: 0.5 }), !cut && N("\u5E95\u306E\u539A\u307F", "floor", { min: 0, st: 0.5 }));
+    }
+    if (d.type === "revolve") q.push(seg([["add", "\u8FFD\u52A0"], ["cut", "\u9664\u53BB"]], d.op, (v) => set("op", v)), seg([["v", "\u7E26\u8EF8"], ["h", "\u6A2A\u8EF8"]], d.axis, (v) => set("axis", v), "\u56DE\u8EE2\u8EF8"), N("\u8EF8\u306E\u4F4D\u7F6E", "off"), N("\u89D2\u5EA6", "angle", { u: "\xB0", min: 1, st: 15 }), ...d.angle < 360 ? [sw("\u4E21\u5074\u306B\u5747\u7B49", d.sym, (v) => set("sym", v)), sw("\u5411\u304D\u3092\u53CD\u8EE2", d.rev, (v) => set("rev", v))] : []);
+    if (d.sk) q.push(el("div", { class: "wrap" }, btn("\u30B9\u30B1\u30C3\u30C1\u3092\u7DE8\u96C6", () => enterSketch(false)), btn("\u9762: ".concat(face), () => choosePlane((r) => {
+      d.plane = r;
+      mode = "feat";
+      hint();
+      preview();
+    }))), num("\u9762\u304B\u3089\u306E\u305A\u3089\u3057", d.plane.off || 0, (v) => {
+      d.plane.off = v;
+      preview();
+    }));
+    if (d.type === "hole") {
+      const c = { M3: [3.4, 6.5, 3.3, 6.6], M4: [4.5, 8, 4.4, 8.8], M5: [5.5, 9.5, 5.4, 10.8], M6: [6.6, 11, 6.5, 13], M8: [9, 14, 8.6, 17.2], M10: [11, 17.5, 10.8, 21.6] };
+      q.push(el("div", { class: "wrap" }, Object.keys(c).map((m) => btn(m, () => {
+        const x = c[m];
+        d.d = x[0];
+        d.cd = d.kind === "cs" ? x[3] : x[1];
+        d.ch = x[2];
+        preview();
+      }))), el("p", { class: "note" }, "M3\u301CM10 \u306F\u306D\u3058\u3092\u901A\u3059\u7A74\u306E\u5BF8\u6CD5\u3067\u3059\u3002"), seg([["simple", "\u5358\u7D14"], ["cb", "\u30B6\u30B0\u30EA"], ["cs", "\u76BF"]], d.kind, (v) => {
+        d.kind = v;
+        if (v !== "simple" && d.cd <= d.d) d.cd = d.d * (v === "cs" ? 2 : 1.7);
+        preview();
+      }), N("\u7A74\u5F84", "d", { min: 0.1, st: 0.5 }));
+      if (d.kind !== "simple") q.push(N(d.kind === "cb" ? "\u30B6\u30B0\u30EA\u5F84" : "\u76BF\u5F84\uFF0890\xB0\uFF09", "cd", { min: 0.1, st: 0.5 }));
+      if (d.kind === "cb") q.push(N("\u30B6\u30B0\u30EA\u6DF1\u3055", "ch", { min: 0.1, st: 0.5 }));
+      q.push(sw("\u8CAB\u901A", d.thru, (v) => set("thru", v)));
+      if (!d.thru) q.push(N("\u6DF1\u3055", "depth", { min: 0.1 }), sw("\u5148\u7AEF\u3092\u5186\u3059\u3044\u306B\uFF08118\xB0\uFF09", d.tip, (v) => set("tip", v)));
+      if (d.pos.length) {
+        const o = d.pos[selPos = Math.min(selPos, d.pos.length - 1)];
+        q.push(el("div", { class: "wrap" }, d.pos.map((_, i) => btn("\u7A74 " + (i + 1), () => {
+          selPos = i;
+          ui();
+        }, i === selPos ? "pri" : ""))), num("\u4F4D\u7F6E X", o.x, (v) => {
+          o.x = v;
+          preview();
+        }), num("\u4F4D\u7F6E Y", o.y, (v) => {
+          o.y = v;
+          preview();
+        }), btn("\u3053\u306E\u7A74\u3092\u6D88\u3059", () => {
+          d.pos.splice(selPos, 1);
+          selPos = 0;
+          preview();
+        }, "bad"));
+      }
+    }
+    if (d.type === "round" || d.type === "chamfer") q.push(N(d.type === "round" ? "\u534A\u5F84" : "\u9762\u53D6\u308A\u5E45", "r", { min: 0.05, st: 0.5 }), el("p", { class: "note" }, d.edges.length ? "".concat(d.edges.length, " \u672C\u306E\u30A8\u30C3\u30B8\u3092\u9078\u629E\u4E2D\u3002\u30BF\u30C3\u30D7\u3067\u8FFD\u52A0\u30FB\u89E3\u9664\u3001\u9762\u306E\u30BF\u30C3\u30D7\u3067\u5468\u56F2\u3092\u307E\u3068\u3081\u3066\u9078\u3079\u307E\u3059\u3002") : "\u30A8\u30C3\u30B8\u3092\u30BF\u30C3\u30D7\u3057\u3066\u9078\u3073\u307E\u3059\u3002\u9762\u3092\u30BF\u30C3\u30D7\u3059\u308B\u3068\u5468\u56F2\u3092\u307E\u3068\u3081\u3066\u9078\u3079\u307E\u3059\u3002"), d.edges.length ? btn("\u9078\u629E\u3092\u3059\u3079\u3066\u89E3\u9664", () => set("edges", [])) : null);
+    if (d.type === "pattern" || d.type === "mirror") {
+      const s = el("select", { id: "fTarget", "aria-label": "\u5BFE\u8C61" }, d.type === "mirror" && el("option", { value: "all" }, "\u5F62\u72B6\u5168\u4F53"), doc.features.slice(0, idx).filter((f) => !["round", "chamfer"].includes(f.type) && !(f.type === "mirror" && f.target === "all")).map((f) => el("option", { value: f.id }, f.name)));
+      s.value = d.target;
+      s.addEventListener("change", () => set("target", s.value));
+      q.push(el("div", { class: "f" }, el("span", {}, "\u5BFE\u8C61"), s));
+      const xyz = [["x", "X"], ["y", "Y"], ["z", "Z"]];
+      if (d.type === "mirror") q.push(seg([["YZ", "\u5DE6\u53F3"], ["XZ", "\u524D\u5F8C"], ["XY", "\u4E0A\u4E0B"]], d.plane, (v) => set("plane", v), "\u53CD\u8EE2"), N("\u53CD\u8EE2\u9762\u306E\u4F4D\u7F6E", "off"));
+      else {
+        q.push(seg([["lin", "\u76F4\u7DDA"], ["circ", "\u5186\u5F62"]], d.kind, (v) => set("kind", v)));
+        if (d.kind === "lin") {
+          q.push(seg(xyz, d.ax1, (v) => set("ax1", v), "\u65B9\u5411 1"), N("\u500B\u6570", "n1", { min: 1, u: "\u500B", int: 1 }), N("\u9593\u9694", "d1"), sw("2 \u65B9\u5411\u306B\u4E26\u3079\u308B", d.two, (v) => set("two", v)));
+          if (d.two) q.push(seg(xyz, d.ax2, (v) => set("ax2", v), "\u65B9\u5411 2"), N("\u500B\u6570", "n2", { min: 1, u: "\u500B", int: 1 }), N("\u9593\u9694", "d2"));
+        } else {
+          const c = { z: ["X", "Y"], x: ["Y", "Z"], y: ["X", "Z"] }[d.ax];
+          q.push(seg(xyz, d.ax, (v) => set("ax", v), "\u56DE\u8EE2\u8EF8"), N("\u500B\u6570", "n", { min: 2, u: "\u500B", int: 1 }), N("\u5168\u4F53\u306E\u89D2\u5EA6", "ang", { u: "\xB0", st: 15 }), N("\u4E2D\u5FC3 " + c[0], "cx"), N("\u4E2D\u5FC3 " + c[1], "cy"));
+        }
+      }
+    }
+    p.hidden = false;
+    p.replaceChildren(el("header", {}, el("h2", {}, draft.name), btn("\u53D6\u6D88", cancelFeat), btn("\u5B8C\u4E86", okFeat, "pri")), ...st.err || st.warn ? [el("p", { class: "msg" }, st.err || st.warn)] : [], el("div", { class: "in" }, q.filter(Boolean)));
+    p.querySelector(".in").scrollTop = y;
+  }
   const autoName = (t) => {
     const n = doc.features.filter((f) => f.type === t).map((f) => +(/\d+$/.exec(f.name) || [0])[0]);
     return NAMES[t] + " " + (Math.max(0, ...n) + 1);
   };
   const edgeRef = (c) => ({ pairs: c.pairs, mid: c.mid.map((x) => +x.toFixed(3)) });
+  function begin(type) {
+    closePad();
+    const s = sel, f = { id: uid(), type, name: autoName(type) };
+    isNew = true;
+    idx = doc.features.length;
+    openRow = null;
+    draft = f;
+    base = last() || null;
+    if (type === "extrude") Object.assign(f, { op: "add", ext: "one", rev: false, depth: 10, taper: 0, thin: false, thick: 2, floor: 2, sk: { ents: [] } });
+    if (type === "revolve") Object.assign(f, { op: "add", axis: "v", off: 0, angle: 360, sym: false, rev: false, sk: { ents: [] } });
+    if (f.sk) {
+      const go = (r) => {
+        f.plane = r;
+        enterSketch(true);
+      };
+      if (s && s.kind === "face" && s.planar) go(faceRef(s));
+      else choosePlane(go);
+      return;
+    }
+    if (type === "hole") {
+      Object.assign(f, { pos: [], d: 6.6, kind: "simple", cd: 11, ch: 6.5, thru: true, depth: 10, tip: true });
+      selPos = 0;
+      if (s && s.kind === "face" && s.planar) {
+        f.plane = faceRef(s);
+        f.pos.push({ id: uid(), ...holeSnap(s.p, K.planeOf(f.plane, null)) });
+      }
+      hint("\u9762\u3092\u30BF\u30C3\u30D7\u3057\u3066\u7A74\u3092\u8FFD\u52A0\u3002\u4E38\u3092\u30C9\u30E9\u30C3\u30B0\u3067\u79FB\u52D5");
+    }
+    if (type === "round" || type === "chamfer") {
+      Object.assign(f, { r: 2, edges: s && s.kind === "edge" ? [edgeRef(s.ch)] : [] });
+      hint("\u4E38\u3081\u305F\u3044\u30A8\u30C3\u30B8\u3092\u30BF\u30C3\u30D7");
+      if (type === "chamfer") hint("\u9762\u53D6\u308A\u3059\u308B\u30A8\u30C3\u30B8\u3092\u30BF\u30C3\u30D7");
+    }
+    if (type === "pattern" || type === "mirror") {
+      const own = s && s.kind === "face" && s.label.split("/")[0], c = doc.features.filter((x) => ["extrude", "revolve", "hole", "pattern"].includes(x.type)), t = (c.find((x) => x.id === own) || c[c.length - 1] || {}).id;
+      Object.assign(f, type === "pattern" ? { target: t, kind: "lin", ax1: "x", n1: 3, d1: 20, two: false, ax2: "y", n2: 2, d2: 20, ax: "z", cx: 0, cy: 0, n: 6, ang: 360 } : { target: "all", plane: "YZ", off: 0 });
+    }
+    sel = null;
+    mode = "feat";
+    preview();
+  }
+  function editFeat(i) {
+    closePad();
+    isNew = false;
+    idx = i;
+    draft = clone(doc.features[i]);
+    draft.off_ = false;
+    base = steps[i - 1] || null;
+    sel = null;
+    mode = "feat";
+    selPos = 0;
+    $("tree").classList.remove("on");
+    if (draft.type === "hole") hint("\u9762\u3092\u30BF\u30C3\u30D7\u3057\u3066\u7A74\u3092\u8FFD\u52A0\u3002\u4E38\u3092\u30C9\u30E9\u30C3\u30B0\u3067\u79FB\u52D5");
+    preview();
+  }
+  function preview() {
+    steps = K.regen([...doc.features.slice(0, idx), draft]);
+    K.sweep();
+    base = steps[idx - 1] || null;
+    show(steps[idx]);
+    ui();
+  }
+  function okFeat() {
+    const st = steps[idx];
+    if (st.err) {
+      toast(st.err);
+      return;
+    }
+    const a = clone(doc.features);
+    if (isNew) a.splice(idx, 0, draft);
+    else a[idx] = draft;
+    draft = null;
+    mode = "idle";
+    hint();
+    closePad();
+    commit(a);
+    const n = steps.filter((s) => s.err).length;
+    if (n) toast("\u5F8C\u308D\u306E ".concat(n, " \u500B\u306E\u30D5\u30A3\u30FC\u30C1\u30E3\u30FC\u3092\u518D\u8A08\u7B97\u3067\u304D\u307E\u305B\u3093\u3002\u30E2\u30C7\u30EB\u30C4\u30EA\u30FC\u3092\u78BA\u8A8D\u3057\u3066\u304F\u3060\u3055\u3044"), 4500);
+  }
+  function cancelFeat() {
+    draft = null;
+    mode = "idle";
+    hint();
+    closePad();
+    rebuild();
+  }
   const planeQuads = () => {
     const r = last() && last().solid ? Math.min(120, Math.max(20, V.len(V.sub(K.props(last().solid).max, K.props(last().solid).min)) * 0.42)) : 32;
     return Object.keys(PL).map((p) => {
@@ -3176,8 +2801,295 @@ if (typeof module !== "undefined") module.exports = Kernel;
     });
   };
   let planeBack = null;
+  function choosePlane(fn) {
+    planeBack = mode === "feat" ? "feat" : null;
+    onPick = fn;
+    planeOff = 0;
+    mode = "plane";
+    sel = null;
+    show(planeBack ? base : last());
+    hint("\u30B9\u30B1\u30C3\u30C1\u3059\u308B\u9762\u3092\u30BF\u30C3\u30D7");
+    ui();
+    if (!(last() && last().solid)) View.fit(null, planeQuads().flatMap((q) => q.q));
+  }
+  function pickPlane(r) {
+    const f = onPick;
+    onPick = null;
+    hint();
+    f(r);
+  }
+  function cancelPlane() {
+    hint();
+    onPick = null;
+    closePad();
+    if (planeBack) {
+      mode = "feat";
+      preview();
+    } else cancelFeat();
+  }
   let skNew = false;
+  function enterSketch(first) {
+    skNew = first;
+    closePad();
+    steps = K.regen(doc.features.slice(0, idx));
+    base = steps[idx - 1] || null;
+    const lm = base && base.solid ? K.stepLM(base) : null, pl = K.planeOf(draft.plane, draft.plane.t === "face" ? lm : null);
+    let tris = null;
+    if (lm && draft.plane.t === "face") {
+      const i = lm.labels.indexOf(draft.plane.label);
+      let b = -1;
+      for (let t = 0; t < lm.nt; t++) if (lm.lab[t] === i && V.dot(lm.nrm(t), pl.n) > 0.999 && (b < 0 || lm.area[t] > lm.area[b])) b = t;
+      if (b >= 0) tris = flood(lm, b, true);
+    }
+    mode = "sketch";
+    sel = null;
+    show(base);
+    Sketch.open(draft.sk.ents, pl, lm, tris, { change: () => {
+      if (Sketch.s && Sketch.s.ents.length) hint();
+      else if (Sketch.s && Sketch.s.tool === "line") hint("\u70B9\u3092\u9806\u306B\u30BF\u30C3\u30D7\u3002\u59CB\u70B9\u306B\u623B\u308B\u3068\u9589\u3058\u307E\u3059");
+      ui();
+      View.inv();
+    }, live: () => {
+      strip();
+      View.inv();
+    }, axis: () => draft.type === "revolve" ? { h: draft.axis === "h", off: +draft.off || 0 } : null, edit: (l) => pad({ name: l.name, v: l.v, set: (v) => {
+      if (!(v > 0)) {
+        toast("0 \u3088\u308A\u5927\u304D\u3044\u5024\u306B\u3057\u3066\u304F\u3060\u3055\u3044");
+        return;
+      }
+      Sketch.edit(() => l.set(v));
+    } }) });
+    hint(!draft.sk.ents.length ? draft.type === "revolve" ? "\u56DE\u8EE2\u8EF8\uFF08\u4E00\u70B9\u9396\u7DDA\uFF09\u306E\u7247\u5074\u306B\u65AD\u9762\u3092\u63CF\u304F" : "\u30C9\u30E9\u30C3\u30B0\u3057\u3066\u56F3\u5F62\u3092\u63CF\u304F\u3002\u5BF8\u6CD5\u306F\u30BF\u30C3\u30D7\u3067\u5909\u66F4" : null);
+    const pts2 = [];
+    if (tris) for (const t of tris) for (let k = 0; k < 3; k++) pts2.push(lm.pos(lm.T[t * 3 + k]));
+    for (const e of draft.sk.ents) for (const q of K.tess(e, 24).parts) for (const p of q.pts) pts2.push(K.toWorld(pl, p[0], p[1]));
+    pts2.push(pl.o);
+    if (pts2.length < 3) pts2.push(K.toWorld(pl, -45, -45), K.toWorld(pl, 45, 45));
+    View.fit(View.frameQ(pl.u, pl.v, pl.n), pts2);
+  }
+  function doneSketch() {
+    if (Sketch.s.draft) Sketch.endLine(Sketch.s.draft.p.length > 2);
+    const e = Sketch.s.ents, p = K.profile({ ents: e }, 48);
+    if (!p.loops.length) {
+      toast(e.length ? "\u8F2A\u90ED\u304C\u9589\u3058\u3066\u3044\u307E\u305B\u3093\u3002\u59CB\u70B9\u307E\u3067\u3064\u306A\u3044\u3067\u304F\u3060\u3055\u3044" : "\u56F3\u5F62\u3092\u63CF\u3044\u3066\u304F\u3060\u3055\u3044");
+      return;
+    }
+    if (p.open) toast("\u9589\u3058\u3066\u3044\u306A\u3044\u7DDA\u306F\u5F62\u72B6\u306B\u4F7F\u308F\u308C\u307E\u305B\u3093");
+    draft.sk = { ents: clone(e) };
+    Sketch.close();
+    closePad();
+    mode = "feat";
+    hint();
+    preview();
+    View.fit(View.isoQ());
+  }
+  function cancelSketch() {
+    Sketch.close();
+    closePad();
+    hint();
+    if (skNew) cancelFeat();
+    else {
+      mode = "feat";
+      preview();
+      View.fit(View.isoQ());
+    }
+  }
+  function handle() {
+    if (!draft || draft.type !== "extrude" || draft.ext.startsWith("thru") || !draft.plane) return null;
+    const pl = K.planeOf(draft.plane, draft.plane.t === "face" && base && base.solid ? K.stepLM(base) : null);
+    let a = [1e9, 1e9], b = [-1e9, -1e9];
+    for (const l of K.profile(draft.sk, 24).loops) for (const q of l) for (const i of [0, 1]) {
+      a[i] = Math.min(a[i], q[i]);
+      b[i] = Math.max(b[i], q[i]);
+    }
+    if (a[0] > b[0]) return null;
+    const x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2, k = draft.ext === "sym" ? 0.5 : 1, s = draft.rev ? -1 : 1;
+    return { pl, k, p0: K.toWorld(pl, x, y), p1: K.toWorld(pl, x, y, s * draft.depth * k) };
+  }
   const holePlane = () => K.planeOf(draft.plane, draft.plane.t === "face" && base && base.solid ? K.stepLM(base) : null);
+  function holeSnap(p, pl) {
+    const q = K.toLocal(pl, p), s = [0.1, 0.5, 1, 5, 10, 50].find((k) => k * View.cam.s >= 5) || 50, tol = 12 / View.cam.s;
+    let r = [0, 1].map((i) => Math.abs(q[i]) < tol * 0.6 ? 0 : Math.round(q[i] / s) * s);
+    const lm = base && base.solid ? K.stepLM(base) : View.lm;
+    if (lm) {
+      for (const c of lm.chains) if (c.circ) {
+        const o = K.toLocal(pl, c.circ.c);
+        if (Math.abs(o[2]) < 0.01 && Math.hypot(o[0] - q[0], o[1] - q[1]) < tol) r = [o[0], o[1]];
+      }
+    }
+    return { x: +r[0].toFixed(3), y: +r[1].toFixed(3) };
+  }
+  function measPick(x, y) {
+    const e = View.pickEdge(x, y), lm = View.lm;
+    if (e) {
+      if (e.ch.circ) return { p: e.ch.circ.c, t: (e.ch.circ.full ? "\u5186\u306E\u4E2D\u5FC3 \xD8" : "\u5186\u5F27\u306E\u4E2D\u5FC3 R") + fmt(e.ch.circ.r * (e.ch.circ.full ? 2 : 1)) };
+      for (const v of [e.ch.vs[0], e.ch.vs[e.ch.vs.length - 1]]) {
+        const s = View.scr(lm.pos(v));
+        if (Math.hypot(s[0] - x, s[1] - y) < 24) return { p: lm.pos(v), t: "\u9802\u70B9" };
+      }
+      return { p: e.w, t: "\u30A8\u30C3\u30B8 ".concat(fmt(e.ch.len), " mm") };
+    }
+    const f = View.pickFace(x, y);
+    if (!f) return null;
+    const i = faceInfo(lm, f);
+    return { p: f.p, n: i.planar ? i.n : null, t: i.planar ? "\u5E73\u9762" : "\u66F2\u9762" };
+  }
+  function measText() {
+    if (!meas.length) return null;
+    if (meas.length === 1) return [meas[0].t];
+    const [a, b] = meas, d = V.sub(b.p, a.p);
+    if (a.n && b.n && Math.abs(V.dot(a.n, b.n)) > 0.9999) return ["\u9762\u3068\u9762\u306E\u8DDD\u96E2  ", el("b", {}, fmt(Math.abs(V.dot(d, a.n)))), " mm"];
+    const o = ["\u8DDD\u96E2  ", el("b", {}, fmt(V.len(d))), " mm\uFF08X ".concat(fmt(Math.abs(d[0])), " / Y ").concat(fmt(Math.abs(d[1])), " / Z ").concat(fmt(Math.abs(d[2])), "\uFF09")];
+    if (a.n && b.n) o.push(" \u9762\u306E\u89D2\u5EA6 ".concat(fmt(180 - Math.acos(Math.max(-1, Math.min(1, V.dot(a.n, b.n)))) * 180 / Math.PI), "\xB0"));
+    return o;
+  }
+  function tap(x, y, touch) {
+    const n = View.cubeAt(x, y);
+    if (n) {
+      if (mode === "sketch") return;
+      const b = K.basis(n, 0);
+      View.fit(View.frameQ(b.u, b.v, b.n));
+      return;
+    }
+    if (mode === "sketch") return Sketch.tap(x, y);
+    const tol = touch ? 16 : 9;
+    if (mode === "plane") {
+      const f = View.pickFace(x, y);
+      if (f) {
+        const i = faceInfo(View.lm, f);
+        if (i.planar) return pickPlane({ ...faceRef(i), off: planeOff });
+        toast("\u5E73\u3089\u306A\u9762\u3092\u9078\u3093\u3067\u304F\u3060\u3055\u3044");
+        return;
+      }
+      for (const { p, q } of planeQuads()) {
+        const s = q.map(View.scr);
+        let c = 0, ok = true;
+        for (let i = 0; i < 4; i++) {
+          const a = s[i], b = s[(i + 1) % 4], z = Math.sign((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]));
+          if (c && z !== c) ok = false;
+          c = c || z;
+        }
+        if (ok) return pickPlane({ t: "datum", p, off: planeOff });
+      }
+      return;
+    }
+    if (mode === "measure") {
+      const m = measPick(x, y);
+      if (m) {
+        if (meas.length > 1) meas = [];
+        meas.push(m);
+      }
+      ui();
+      return;
+    }
+    if (mode === "feat" && base && base.solid) {
+      const lm = K.stepLM(base);
+      if (draft.type === "round" || draft.type === "chamfer") {
+        const e2 = View.pickEdge(x, y, tol + 4, lm);
+        let cs = [];
+        if (e2) cs = [e2.ch];
+        else {
+          const f = View.pickFace(x, y, lm);
+          if (!f) return;
+          const t = new Set(faceInfo(lm, f).tris);
+          cs = lm.chains.filter((c) => c.vs.some((v, i) => i && (t.has(lm.he.get(c.vs[i - 1] * lm.K + v)) || t.has(lm.he.get(v * lm.K + c.vs[i - 1])))));
+        }
+        const cur = draft.edges.map((r) => K.matchEdge(r, lm.chains)), all = cs.every((c) => cur.includes(c));
+        draft.edges = draft.edges.filter((_, i) => !(all && cs.includes(cur[i])));
+        if (!all) {
+          for (const c of cs) if (!cur.includes(c)) draft.edges.push(edgeRef(c));
+        }
+        preview();
+        return;
+      }
+      if (draft.type === "hole") {
+        if (draft.plane) {
+          const pl = holePlane(), i2 = draft.pos.findIndex((q) => {
+            const s = View.scr(K.toWorld(pl, q.x, q.y));
+            return Math.hypot(s[0] - x, s[1] - y) < 22;
+          });
+          if (i2 >= 0) {
+            selPos = i2;
+            ui();
+            return;
+          }
+        }
+        const f = View.pickFace(x, y, lm);
+        if (!f) return;
+        const i = faceInfo(lm, f);
+        if (!i.planar) {
+          toast("\u5E73\u3089\u306A\u9762\u3092\u9078\u3093\u3067\u304F\u3060\u3055\u3044");
+          return;
+        }
+        if (!draft.plane || !draft.pos.length) {
+          draft.plane = faceRef(i);
+          draft.pos = [];
+        } else if (Math.abs(V.dot(holePlane().n, i.n)) < 0.999 || Math.abs(K.toLocal(holePlane(), i.p)[2]) > 0.01) {
+          toast("\u540C\u3058\u9762\u306E\u4E0A\u306B\u7F6E\u3044\u3066\u304F\u3060\u3055\u3044\u3002\u5225\u306E\u9762\u306F\u65B0\u3057\u3044\u300C\u7A74\u300D\u3067\u4F5C\u308C\u307E\u3059");
+          return;
+        }
+        draft.pos.push({ id: uid(), ...holeSnap(f.p, holePlane()) });
+        selPos = draft.pos.length - 1;
+        preview();
+      }
+      return;
+    }
+    if (mode !== "idle") return;
+    const e = View.pickEdge(x, y, tol);
+    if (e) sel = sel && sel.ch === e.ch ? null : { kind: "edge", ch: e.ch, lm: View.lm };
+    else {
+      const f = View.pickFace(x, y);
+      sel = f && View.lm.labels[f.label] !== "cap/section" ? faceInfo(View.lm, f) : null;
+    }
+    chip();
+    hilite();
+    View.inv();
+  }
+  function grab(x, y) {
+    if (mode === "sketch") return Sketch.down(x, y) ? { move: Sketch.move, up: Sketch.up, cancel: Sketch.cancel, always: true } : null;
+    if (mode !== "feat") return null;
+    const h = handle();
+    if (h) {
+      const b = View.scr(h.p1);
+      if (Math.hypot(b[0] - x, b[1] - y) < 30) {
+        const s0 = (draft.rev ? -1 : 1) * draft.depth, a = View.scr(h.pl.o), c = View.scr(V.add(h.pl.o, h.pl.n));
+        let ax = [c[0] - a[0], c[1] - a[1]];
+        const l = Math.hypot(...ax);
+        if (l < View.cam.s * 0.2) ax = [0, -View.cam.s];
+        const L2 = ax[0] ** 2 + ax[1] ** 2, st = [0.1, 0.5, 1, 5, 10].find((k) => k * View.cam.s >= 3) || 10;
+        let lastV = null;
+        return { move: (X, Y) => {
+          let v = s0 + ((X - x) * ax[0] + (Y - y) * ax[1]) / L2 / h.k;
+          v = Math.round(v / st) * st;
+          if (Math.abs(v) < st) v = st * (Math.sign(v) || 1);
+          v = +v.toFixed(3);
+          if (v === lastV) return;
+          lastV = v;
+          draft.depth = Math.abs(v);
+          if (draft.ext === "one") draft.rev = v < 0;
+          later(preview);
+        }, up() {
+        }, cancel() {
+        } };
+      }
+    }
+    if (draft.type === "hole" && draft.plane) {
+      const pl = holePlane(), i = draft.pos.findIndex((q) => {
+        const s = View.scr(K.toWorld(pl, q.x, q.y));
+        return Math.hypot(s[0] - x, s[1] - y) < 26;
+      });
+      if (i >= 0) return { move: (X, Y) => {
+        const q = View.onPlane(X, Y, pl);
+        if (!q) return;
+        Object.assign(draft.pos[i], holeSnap(K.toWorld(pl, q[0], q[1]), pl));
+        selPos = i;
+        later(preview);
+      }, up() {
+      }, cancel() {
+      } };
+    }
+    return null;
+  }
   let raf = 0;
   const later = (f) => {
     if (!raf) raf = requestAnimationFrame(() => {
@@ -3203,7 +3115,7 @@ if (typeof module !== "undefined") module.exports = Kernel;
     if (pts.size === 1) {
       start = p;
       moved = multi = false;
-      act = e.button === 0 && !View.cubeAt(...p) && !(mode === "sketch" && Sketch.s.tool === "select" && Sketch.s.labels.some((l) => Math.abs(p[0] - l.x) < l.w / 2 + 4 && Math.abs(p[1] - l.y) < 16)) ? grab2(...p) : null;
+      act = e.button === 0 && !View.cubeAt(...p) && !(mode === "sketch" && Sketch.s.tool === "select" && Sketch.s.labels.some((l) => Math.abs(p[0] - l.x) < l.w / 2 + 4 && Math.abs(p[1] - l.y) < 16)) ? grab(...p) : null;
     } else {
       multi = true;
       if (act) {
@@ -3252,7 +3164,7 @@ if (typeof module !== "undefined") module.exports = Kernel;
         return;
       }
     }
-    if (!moved && !multi) tap2(...p, e.pointerType !== "mouse");
+    if (!moved && !multi) tap(...p, e.pointerType !== "mouse");
   };
   ov.addEventListener("pointerup", lift);
   ov.addEventListener("pointercancel", lift);
@@ -3274,31 +3186,31 @@ if (typeof module !== "undefined") module.exports = Kernel;
     }
     if (e.key === "Escape") {
       if (P) closePad();
-      else if (!$("sheet").hidden) closeSheet2();
+      else if (!$("sheet").hidden) closeSheet();
       else if (mode === "sketch") {
         if (Sketch.s.draft) Sketch.endLine(false);
         else Sketch.setTool("select");
-      } else if (mode === "plane") cancelPlane2();
-      else if (mode === "feat") cancelFeat2();
+      } else if (mode === "plane") cancelPlane();
+      else if (mode === "feat") cancelFeat();
       else if (mode === "measure") {
         mode = "idle";
         hint();
-        ui2();
+        ui();
       } else {
         sel = null;
-        ui2();
+        ui();
         View.inv();
       }
     }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
       e.preventDefault();
-      time2(!e.shiftKey);
+      time(!e.shiftKey);
     }
     if ((e.key === "Delete" || e.key === "Backspace") && mode === "sketch") Sketch.del();
     if ((e.ctrlKey || e.metaKey) && e.key === "s") {
       e.preventDefault();
       if (mode === "idle") {
-        save2(true);
+        save(true);
         toast("\u4FDD\u5B58\u3057\u307E\u3057\u305F");
       }
     }
@@ -3358,13 +3270,38 @@ if (typeof module !== "undefined") module.exports = Kernel;
   }
   const safe = (n) => n.replace(/[\\/:*?"<>|\s]+/g, "_").slice(0, 60) || "model";
   let quality = 96;
+  function exportSheet() {
+    const s = last() && last().solid;
+    if (!s) {
+      toast("\u66F8\u304D\u51FA\u3059\u5F62\u72B6\u304C\u3042\u308A\u307E\u305B\u3093");
+      return;
+    }
+    const bad = steps.some((x) => x.err), r = K.regen(doc.features, quality), t = r[r.length - 1].solid, p = K.props(t), size = p.max.map((v, i) => fmt(v - p.min[i])).join(" \xD7 ");
+    const big = (kb) => kb > 1024 ? fmt(kb / 1024) + " MB" : Math.ceil(kb) + " KB";
+    sheet(
+      "\u66F8\u304D\u51FA\u3057",
+      seg([[48, "\u7C97\u3044"], [96, "\u6A19\u6E96"], [192, "\u7D30\u304B\u3044"]], quality, (v) => {
+        quality = v;
+        exportSheet();
+      }, "\u66F2\u9762"),
+      el("dl", {}, el("dt", {}, "\u5927\u304D\u3055"), el("dd", {}, size + " mm"), el("dt", {}, "\u4E09\u89D2\u5F62"), el("dd", {}, p.tris.toLocaleString() + " \u679A"), el("dt", {}, "\u30D5\u30A1\u30A4\u30EB"), el("dd", {}, "\u7D04 " + big((84 + p.tris * 50) / 1024))),
+      bad && el("p", { class: "note" }, "\u8A08\u7B97\u3067\u304D\u306A\u3044\u30D5\u30A3\u30FC\u30C1\u30E3\u30FC\u304C\u3042\u308A\u307E\u3059\u3002\u305D\u306E\u90E8\u5206\u306F\u542B\u307E\u308C\u307E\u305B\u3093\u3002"),
+      btn("STL \u30D5\u30A1\u30A4\u30EB\u3092\u66F8\u304D\u51FA\u3059", () => {
+        const o = K.stl(t, doc.name);
+        out(safe(doc.name) + ".stl", new Blob([o.buf], { type: "model/stl" }));
+      }, "pri big"),
+      el("p", { class: "note" }, "\u5358\u4F4D\u306F mm\u3001Z \u8EF8\u304C\u4E0A\u3067\u3059\u3002\u30B9\u30E9\u30A4\u30B5\u30FC\u3067\u305D\u306E\u307E\u307E\u958B\u3051\u307E\u3059\u3002"),
+      btn("\u7DE8\u96C6\u3067\u304D\u308B\u30C7\u30FC\u30BF\uFF08JSON\uFF09\u3092\u66F8\u304D\u51FA\u3059", () => out(safe(doc.name) + ".json", JSON.stringify({ app: "pocket-cad", ...doc })), "big"),
+      el("p", { class: "note" }, "JSON \u306F\u300C\u30D5\u30A1\u30A4\u30EB\u300D\u304B\u3089\u8AAD\u307F\u8FBC\u3080\u3068\u3001\u5C65\u6B74\u3054\u3068\u7DE8\u96C6\u3092\u7D9A\u3051\u3089\u308C\u307E\u3059\u3002")
+    );
+  }
   const ago = (t) => {
     const d = new Date(t), n = /* @__PURE__ */ new Date(), p = (x) => String(x).padStart(2, "0");
     return (d.toDateString() === n.toDateString() ? "\u4ECA\u65E5" : "".concat(d.getFullYear(), "/").concat(d.getMonth() + 1, "/").concat(d.getDate())) + " ".concat(d.getHours(), ":").concat(p(d.getMinutes()));
   };
   const opening = (f) => {
-    if (dirty) save2(true);
-    closeSheet2();
+    if (dirty) save(true);
+    closeSheet();
     try {
       f();
     } catch (e) {
@@ -3373,6 +3310,47 @@ if (typeof module !== "undefined") module.exports = Kernel;
     }
   };
   let ask = null;
+  function files() {
+    const l = Store.list();
+    sheet(
+      "\u30D5\u30A1\u30A4\u30EB",
+      el("div", { class: "wrap" }, btn("\u4FDD\u5B58", () => {
+        save(true);
+        toast("\u4FDD\u5B58\u3057\u307E\u3057\u305F");
+        files();
+      }, "pri"), btn("\u65B0\u898F", () => opening(() => load(fresh()))), btn("\u540D\u524D\u3092\u5909\u66F4", () => rename(doc.name, (n) => {
+        doc.name = n;
+        save();
+        ui();
+      })), btn("JSON \u3092\u8AAD\u307F\u8FBC\u3080", () => $("file").click()), btn("\u90E8\u54C1\u306E\u60C5\u5831", info)),
+      el("h3", {}, "\u4FDD\u5B58\u3057\u305F\u30E2\u30C7\u30EB"),
+      l.length ? el("ul", { id: "models" }, l.map((m) => el("li", {}, el("button", { class: "open", onclick: () => opening(() => load(JSON.parse(m.body))) }, m.thumb ? el("img", { src: m.thumb, alt: "" }) : el("i"), el("span", {}, el("b", {}, m.name), el("small", {}, (m.id === doc.id ? "\u7DE8\u96C6\u4E2D\u30FB" : "") + ago(m.updated)))), ask === m.id ? [btn("\u672C\u5F53\u306B\u524A\u9664", () => {
+        ask = null;
+        Store.remove(m.id);
+        if (m.id === doc.id) {
+          dirty = false;
+          clearTimeout(st1);
+          load(fresh());
+        }
+        files();
+      }, "bad"), btn("\u3084\u3081\u308B", () => {
+        ask = null;
+        files();
+      })] : [btn("\u8907\u88FD", () => {
+        const d = JSON.parse(m.body);
+        d.id = fresh().id;
+        d.name += " \u306E\u30B3\u30D4\u30FC";
+        Store.put({ id: d.id, name: d.name, updated: Date.now(), body: JSON.stringify(d), thumb: m.thumb });
+        files();
+      }), btn("\u524A\u9664", () => {
+        ask = m.id;
+        files();
+      }, "bad")]))) : el("p", { class: "note" }, "\u307E\u3060\u3042\u308A\u307E\u305B\u3093\u3002\u7DE8\u96C6\u3059\u308B\u3068\u81EA\u52D5\u3067\u4FDD\u5B58\u3055\u308C\u307E\u3059\u3002"),
+      el("h3", {}, "\u30B5\u30F3\u30D7\u30EB\u304B\u3089\u59CB\u3081\u308B"),
+      el("div", { class: "wrap" }, SAMPLES.map((f) => btn(f().name, () => opening(() => load(f(), true))))),
+      window.claude ? el("div", { class: "wrap", style: "margin-top:8px" }, document.createElement("claude-share"), document.createElement("claude-comment")) : el("p", { class: "note" }, "\u30E2\u30C7\u30EB\u306F\u3053\u306E\u7AEF\u672B\u306E\u30D6\u30E9\u30A6\u30B6\u30FC\u306E\u4E2D\u306B\u4FDD\u5B58\u3055\u308C\u307E\u3059\u3002\u5C65\u6B74\u306E\u6D88\u53BB\u306A\u3069\u3067\u6D88\u3048\u308B\u3053\u3068\u304C\u3042\u308B\u306E\u3067\u3001\u5927\u4E8B\u306A\u3082\u306E\u306F\u300CSTL\u300D\u304B\u3089 JSON \u3067\u3082\u66F8\u304D\u51FA\u3057\u3066\u304A\u3044\u3066\u304F\u3060\u3055\u3044\u3002\u5225\u306E\u7AEF\u672B\u3078\u79FB\u3059\u3068\u304D\u3082 JSON \u3092\u4F7F\u3044\u307E\u3059\u3002")
+    );
+  }
   $("file").addEventListener("change", async (e) => {
     const f = e.target.files[0];
     e.target.value = "";
@@ -3389,14 +3367,77 @@ if (typeof module !== "undefined") module.exports = Kernel;
       d.id = fresh().id;
       d.name = String(d.name || f.name).slice(0, 60);
       opening(() => {
-        load2(d);
-        save2(true);
+        load(d);
+        save(true);
       });
       toast("\u8AAD\u307F\u8FBC\u307F\u307E\u3057\u305F");
     } catch (x) {
       toast("\u30DD\u30B1\u30C3\u30C8CAD \u306E JSON \u30D5\u30A1\u30A4\u30EB\u3067\u306F\u3042\u308A\u307E\u305B\u3093");
     }
   });
+  function info() {
+    const s = last() && last().solid, p = s && K.props(s), i = doc.mat || 0, sl = el("select", { id: "fMat", "aria-label": "\u6750\u6599" }, MATS.map((m, k) => el("option", { value: k, selected: k === i }, "".concat(m[0], "\uFF08").concat(m[1], " g/cm\xB3\uFF09"))));
+    sl.addEventListener("change", () => {
+      doc.mat = +sl.value;
+      save();
+      info();
+    });
+    sheet("\u90E8\u54C1\u306E\u60C5\u5831", el("div", { class: "sws" }, COLORS.map((c) => el("button", { style: "background:".concat(c), "aria-label": "\u8272 " + c, "aria-pressed": String(doc.color === c), onclick: () => {
+      doc.color = c;
+      View.setColor(c);
+      save();
+      info();
+    } }))), el("div", { class: "f" }, el("span", {}, "\u6750\u6599"), sl), p ? el("dl", {}, ...[["\u8CEA\u91CF", fmt(p.vol / 1e3 * MATS[i][1]) + " g"], ["\u4F53\u7A4D", fmt(p.vol / 1e3) + " cm\xB3"], ["\u8868\u9762\u7A4D", fmt(p.area / 100) + " cm\xB2"], ["\u5927\u304D\u3055 X", fmt(p.max[0] - p.min[0]) + " mm"], ["\u5927\u304D\u3055 Y", fmt(p.max[1] - p.min[1]) + " mm"], ["\u5927\u304D\u3055 Z", fmt(p.max[2] - p.min[2]) + " mm"]].flatMap(([a, b]) => [el("dt", {}, a), el("dd", {}, b)])) : el("p", { class: "note" }, "\u5F62\u72B6\u304C\u3042\u308A\u307E\u305B\u3093\u3002"));
+  }
+  function viewSheet(first) {
+    const s = last() && last().solid, p = s && K.props(s), i = "xyz".indexOf(view.ax), re = () => {
+      K.sweep();
+      show(last());
+      View.inv();
+    };
+    const rg = p && el("input", { type: "range", id: "fSec", "aria-label": "\u65AD\u9762\u306E\u4F4D\u7F6E", min: p.min[i], max: p.max[i], step: (p.max[i] - p.min[i]) / 200, value: view.off }), lab = el("span", {}, "\u65AD\u9762\u306E\u4F4D\u7F6E ".concat(fmt(view.off), " mm"));
+    if (rg) rg.addEventListener("input", () => {
+      view.off = +rg.value;
+      lab.textContent = "\u65AD\u9762\u306E\u4F4D\u7F6E ".concat(fmt(view.off), " mm");
+      later2(re);
+    });
+    const sec = p && [sw("\u65AD\u9762\u3067\u5207\u3063\u3066\u8868\u793A", view.sec, (v) => {
+      view.sec = v;
+      view.off = +((p.min[i] + p.max[i]) / 2).toFixed(2);
+      sel = null;
+      re();
+      ui();
+      viewSheet();
+    }), view.sec && [el("div", {}, lab, rg), seg([["x", "X"], ["y", "Y"], ["z", "Z"]], view.ax, (v) => {
+      view.ax = v;
+      const j = "xyz".indexOf(v);
+      view.off = +((p.min[j] + p.max[j]) / 2).toFixed(2);
+      re();
+      viewSheet();
+    }, "\u5207\u308B\u5411\u304D"), sw("\u53CD\u5BFE\u5074\u3092\u6B8B\u3059", view.flip, (v) => {
+      view.flip = v;
+      re();
+      viewSheet();
+    })]];
+    sheet("\u8868\u793A", sec, seg([["shade", "\u5857\u308A"], ["ghost", "\u534A\u900F\u660E"], ["wire", "\u7DDA\u3060\u3051"]], view.style, (v) => {
+      view.style = v;
+      re();
+      viewSheet();
+    }, "\u5F62\u72B6"), sw("\u5E8A\u306E\u30B0\u30EA\u30C3\u30C9", view.grid, (v) => {
+      view.grid = v;
+      re();
+      viewSheet();
+    }), el("div", { class: "wrap" }, btn("\u5168\u4F53\u3092\u8868\u793A", closeSheet), btn("\u659C\u3081\u304B\u3089\u898B\u308B", () => {
+      closeSheet();
+      View.fit(View.isoQ());
+    })));
+    const S = $("sheet");
+    S.className = $("shade").className = "low";
+    if (first === true) {
+      insets();
+      View.fit();
+    }
+  }
   let r2 = 0;
   const later2 = (f) => {
     if (!r2) r2 = requestAnimationFrame(() => {
@@ -3405,11 +3446,11 @@ if (typeof module !== "undefined") module.exports = Kernel;
     });
   };
   $("bTree").onclick = () => $("tree").classList.toggle("on");
-  $("bName").onclick = files2;
-  $("bUndo").onclick = () => time2(true);
-  $("bRedo").onclick = () => time2(false);
-  $("bView").onclick = () => viewSheet2(true);
-  $("bExport").onclick = exportSheet2;
+  $("bName").onclick = files;
+  $("bUndo").onclick = () => time(true);
+  $("bRedo").onclick = () => time(false);
+  $("bView").onclick = () => viewSheet(true);
+  $("bExport").onclick = exportSheet;
   const D = (p, off = 0) => ({ t: "datum", p, off }), Fc = (label, n, d) => ({ t: "face", label, n, d }), ex = (o) => ({ type: "extrude", op: "add", ext: "one", rev: false, depth: 10, taper: 0, thin: false, thick: 2, floor: 2, ...o }), hole = (o) => ({ type: "hole", d: 6.6, kind: "simple", cd: 11, ch: 6.5, thru: true, depth: 10, tip: true, ...o }), top = "base/top";
   const SAMPLES = [
     () => ({ ...fresh(), name: "\u8EF8\u53D7\u30D6\u30E9\u30B1\u30C3\u30C8", features: [
@@ -3454,23 +3495,23 @@ if (typeof module !== "undefined") module.exports = Kernel;
       d = SAMPLES[0]();
       sample = true;
     }
-    insets2();
+    insets();
     try {
-      load2(d, sample);
+      load(d, sample);
     } catch (e) {
       console.warn(e);
-      load2(SAMPLES[0](), true);
+      load(SAMPLES[0](), true);
     }
-    if (h.dirty) save2();
+    if (h.dirty) save();
     if (h.draft) {
       isNew = h.isNew;
       idx = h.idx;
       draft = h.draft;
       mode = "feat";
-      preview2();
+      preview();
       if (h.sk) {
         draft.sk = { ents: h.sk };
-        enterSketch2(h.skNew);
+        enterSketch(h.skNew);
       }
     }
     Store.listen((k, ids) => {
@@ -3478,36 +3519,38 @@ if (typeof module !== "undefined") module.exports = Kernel;
         const m = Store.get(doc.id);
         if (m && ids.includes(doc.id) && !dirty && mode === "idle" && !m.deleted) {
           try {
-            load2(JSON.parse(m.body));
+            load(JSON.parse(m.body));
             toast("\u5225\u306E\u7AEF\u672B\u3067\u306E\u5909\u66F4\u3092\u8AAD\u307F\u8FBC\u307F\u307E\u3057\u305F");
           } catch (e) {
             console.warn(e);
           }
         }
-        if (!$("sheet").hidden && $("models")) files2();
+        if (!$("sheet").hidden && $("models")) files();
       }
-      status2();
+      status();
     });
     Store.connect();
     if (window.claude && claude.hot && claude.hot.snapshot) claude.hot.snapshot(() => ({ doc, dirty, draft: draft && (draft.plane || !draft.sk) && ["feat", "sketch"].includes(mode) ? draft : null, isNew, idx, sk: mode === "sketch" ? Sketch.s.ents : null, skNew }));
   }
   addEventListener("resize", () => {
-    if (steps.length || doc) ui2();
+    if (steps.length || doc) ui();
   });
   new MutationObserver(View.theme).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", View.theme);
   addEventListener("pagehide", () => {
-    if (dirty) save2(true);
+    if (dirty) save(true);
   });
   const run = (h) => boot(h || {}).catch((e) => {
     console.error(e);
     const b = $("boot") || $("toast");
     b.hidden = false;
-    b.textContent = "\u5F62\u72B6\u30A8\u30F3\u30B8\u30F3\u3092\u8D77\u52D5\u3067\u304D\u307E\u305B\u3093\u3067\u3057\u305F\u3002\u6700\u65B0\u306E Safari \u304B Chrome \u3067\u958B\u3044\u3066\u304F\u3060\u3055\u3044\u3002";
+    b.style.pointerEvents = "auto";
+    b.style.userSelect = b.style.webkitUserSelect = "text";
+    b.textContent = "\u8D77\u52D5\u3067\u304D\u307E\u305B\u3093\u3067\u3057\u305F\uFF08" + String(e && e.message || e).slice(0, 160) + "\uFF09\u3002\u30DA\u30FC\u30B8\u3092\u518D\u8AAD\u307F\u8FBC\u307F\u3057\u3066\u3082\u76F4\u3089\u306A\u3044\u3068\u304D\u306F\u3001\u3053\u306E\u753B\u9762\u3092\u898B\u305B\u3066\u304F\u3060\u3055\u3044\u3002";
   });
   if (window.claude && claude.hot && claude.hot.ready) claude.hot.ready(run);
   else run();
-}
+})();
 </script>
 </body>
 </html>
