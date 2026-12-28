@@ -23,7 +23,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 
 #tools{display:flex;gap:2px;background:var(--bar);color:var(--onbar);padding:5px 6px calc(5px + env(safe-area-inset-bottom,0px));overflow-x:auto;scrollbar-width:none;min-height:68px;align-items:stretch}
 #tools::-webkit-scrollbar{display:none}
-#tools button{flex:1 0 auto;min-width:64px;max-width:112px;min-height:56px;padding:4px 6px;display:grid;justify-items:center;align-content:center;gap:3px;font-size:13px}
+#tools button{flex:1 0 auto;min-width:64px;max-width:112px;min-height:56px;padding:4px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13px}
 #tools button[aria-pressed=true]{background:var(--onbar);color:#111317}
 #tools .txt{font-size:15px;max-width:none}
 #tools .go{background:var(--part);color:#190802;font-weight:700;font-size:15px;max-width:none}

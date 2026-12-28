@@ -4,7 +4,8 @@
   var E = Element.prototype;
   if (!E.replaceChildren) E.replaceChildren = function () { while (this.firstChild) this.removeChild(this.firstChild); this.append.apply(this, arguments); };
   if (!E.setPointerCapture) E.setPointerCapture = function () {};
-  if (window.MediaQueryList && !MediaQueryList.prototype.addEventListener) MediaQueryList.prototype.addEventListener = function (t, f) { this.addListener(f); };
+  // iOS 13 以前。MediaQueryList が window から見えない版もあるので matchMedia 側で補う
+  if (!window.matchMedia('all').addEventListener) { var mm = window.matchMedia; window.matchMedia = function (q) { var m = mm.call(window, q); if (!m.addEventListener) m.addEventListener = function (t, f) { m.addListener(f); }; return m; }; }
   if (!window.ResizeObserver) window.ResizeObserver = function (cb) { this.observe = function (n) { var w = -1, h = -1; setInterval(function () { var b = n.getBoundingClientRect(); if (b.width !== w || b.height !== h) { w = b.width; h = b.height; cb(); } }, 150); }; };
   if (!window.PointerEvent) document.addEventListener('DOMContentLoaded', function () { // タッチ → ポインターイベント
     var ov = document.getElementById('ov');
